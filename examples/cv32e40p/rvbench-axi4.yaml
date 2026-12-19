@@ -1,0 +1,8 @@
+# CV32E40P behind OBI->AXI4 bridges: same core and parameters, different bus.
+extends: rvbench.yaml
+name: cv32e40p-axi4
+rtl:
+  top: cv32e40p_rvbench_axi4
+  bus: axi4
+  id_width: 4
+  files: [cv32e40p_rvbench.sv, obi2axi.sv, cv32e40p_rvbench_axi.sv]

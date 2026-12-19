@@ -1,0 +1,69 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+rvbench runs the RISC-V ACT4 architectural tests (submodule `submodules/riscv-arch-test`,
+branch `act4`) on an arbitrary CPU simulated with Verilator. User docs: `README.md`,
+`docs/dut-interface.md`, `docs/manifest.md`.
+
+## Commands
+
+```bash
+source ~/eda/rvbench-env.sh               # Verilator, riscv-none-elf-gcc, sail_riscv_sim (scripts/install-tools.sh)
+uv run pytest                             # unit tests (no tools needed)
+uv run pytest tests/test_isa.py::test_rv32emc
+uv run ruff check src tests               # lint (120 columns)
+./rvbench run --dut examples/cv32e40p/rvbench.yaml -D CV32E40P_DIR=/path/to/cv32e40p --tests I
+./rvbench sim --dut ... --waves path/to/test.elf
+<workdir>/sim/<name>-<hash>/Vrvbench_tb --elf x.elf --trace-bus   # raw simulator, logs bus accesses
+```
+
+End-to-end validation: run the three `examples/` DUTs (cv32e40p on all three buses with
+`--stall 30`, ibex and ibex-rv32e, cva6) and expect every test to pass. Use a fresh workdir
+or check `results/*/summary.txt` counts against `act4/*/test_list.md`.
+
+## Architecture
+
+Two Python environments. rvbench's own (`src/rvbench`, managed with uv) never imports ACT4.
+ACT4 runs in its own uv project; rvbench reaches it only through `src/rvbench/act4_shim.py`,
+executed with `uv run --project submodules/riscv-arch-test`. The shim may import only the
+stdlib and ACT4's dependencies.
+
+Flow (`cli.py` `Session`):
+1. `manifest.py` loads the DUT manifest: `extends` merge, path absolutizing per file,
+   `${VAR}` expansion (-D, then `vars:`, then env), Verilog filelists with nested `-f/-F`.
+2. `configgen.py` generates the ACT4 config from the **manifest's** `isa` + `modes` + `params`.
+   UDB defaults are deliberately a superset; `act4.prune_udb` (shim `prune`) lets the
+   riscv-unified-db drop out-of-scope params via `check()` conflicts. `sail.json` is ACT4's
+   `sail-rv{32,64}-max` with extensions/memory/params mapped on, then manifest `sail:` dotted overrides.
+3. `act4.ensure_tests` builds a test tree in `~/.cache/rvbench/act4-tests-<rev>`: checked-in
+   suites are **file** symlinks (ACT4's rglob does not enter symlinked dirs); the rest is
+   generated with testgen. Nothing is written into the submodule.
+4. `act4.build_elfs` clears `elfs/` (ACT4 never deletes deselected ELFs), then runs ACT4's `act`
+   through the shim. `--isa` is a *selection* (shim `--select`), never a config change: a
+   narrower config would make tests expect traps for CSRs the DUT has.
+5. `simbuild.py` builds `hw/*.sv` + DUT + `sim/*.cpp` with Verilator, cached by a hash of all inputs.
+6. `runner.py` runs ELFs in parallel; pass needs halt code 1 and no `RVCP-SUMMARY: TEST FAILED`.
+   Output per test is capped (head+tail): a trapping DUT can print gigabytes.
+
+Testbench: `hw/rvbench_tb.sv` picks the bus by define (`RVBENCH_BUS_OBI/AXI4LITE/AXI4`);
+wrapper ports are packed arrays `[N-1:0]` with fixed names (`obi_*`, `axil_*`, `axi_*`).
+Slaves call DPI functions in `sim/rvbench_mem.cpp` (sparse 4 KiB-page memory, CLINT, host
+block, bus errors outside RAM/IO, AXI atomics and the reservation).
+
+## Things that must stay in sync
+
+- Host block offsets and the IO window: `configgen.py` (`HOST_*`, `IO_SIZE`), `sim/rvbench_mem.{h,cpp}`,
+  `docs/dut-interface.md`.
+- Simulator options: `sim/rvbench_main.cpp` and `runner.platform_args`.
+- New manifest keys: `KNOWN_KEYS` in `manifest.py`, `Manifest`, `docs/manifest.md`.
+- The pinned Sail version in `scripts/install-tools.sh` must match `SAIL_VERSION` in
+  `submodules/riscv-arch-test/Dockerfile` when the submodule is bumped.
+
+## Gotchas
+
+- RV32E: UDB has no `E`; the shim adds it and keeps only `meta.e_ext` tests, and
+  `rvmodel_macros.h` defines `E_SUPPORTED` from the compiler's `__riscv_e`.
+- Reset is asserted with a real negedge after time 0; cores with gated clocks (Ibex) need it.
+- Sail needs memory regions in ascending order and PMP counts of 0/16/64.
+- The repository is owned by another user; git needs `-c safe.directory=<path>`.

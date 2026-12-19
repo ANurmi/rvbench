@@ -1,0 +1,178 @@
+# rvbench DUT manifest for the OpenHW CVA6, target fpga_linux_cv64a6: RV64GC + B, Zbc, Zbk*,
+# Zkn{e,d,h}, Zcb, Zicbom, Zicond; M, S and U modes; Sv39; 8 PMP entries; HPDcache over AXI.
+#
+#   git clone --recurse-submodules https://github.com/openhwgroup/cva6 /anywhere/cva6
+#   (apply CVA6's submodule patches: ./cook.py git-dependencies, or git apply the
+#    core/cache_subsystem/hpdcache patches listed in flows/repo_config/dependencies.yml)
+#   path/to/rvbench/rvbench run --dut path/to/rvbench.yaml -D CVA6_DIR=/anywhere/cva6
+#
+# UDB parameters follow ACT4's config/cores/cva6/fpga_linux_cv64a6, except that this wrapper
+# connects the machine external interrupt.
+name: cva6-cv64a6
+
+isa: rv64imafdcb_zbc_zbkb_zbkc_zbkx_zkne_zknd_zknh_zcb_zicbom_zicond_zicsr_zifencei_zicntr_zihpm_ziccif_ssccptr_sv39_svbare_svade_sstvala_sstvecd_sscounterenw_ssu64xl
+modes: [M, S, U]
+sm_version: "1.12.0"
+
+# CVA6's caches only cover 0x8000_0000-0xBFFF_FFFF (CachedRegion in the target config).
+memory:
+  ram_base: 0x80000000
+  ram_size: 0x10000000
+
+vars:
+  CVA6_REPO_DIR: ${CVA6_DIR}
+  HPDCACHE_DIR: ${CVA6_DIR}/core/cache_subsystem/hpdcache
+  TARGET_CFG: fpga_linux_cv64a6
+
+rtl:
+  top: cva6_rvbench
+  bus: axi4
+  ports: 1
+  addr_width: 64
+  data_width: 64
+  id_width: 5
+  axi_atomics: true      # HPDcache sends AMOs as AXI5 atomics and LR/SC as exclusive accesses
+  filelists:
+    - ${CVA6_DIR}/core/Flist.cva6
+  files: [cva6_rvbench.sv]
+  verilator_flags: [-Wno-lint, -Wno-style, -Wno-MULTIDRIVEN, -Wno-UNOPTFLAT, -Wno-IMPLICITSTATIC,
+                    -Wno-TIMESCALEMOD, -Wno-SELRANGE, -Wno-COMBDLY, -Wno-ASCRANGE, -Wno-WIDTHCONCAT,
+                    -Wno-SYMRSVDWORD, --no-timing]
+
+macros:
+  RVMODEL_TIMER_INT_SOON_DELAY: "1000"
+
+# Tests that ACT4's own CVA6 CI skips (CVA6 permission-checks CBOs as stores, cva6#3431).
+exclude: [Sv_Zicbom_sv32, Sv_Zicbom_sv39, PMP_Zicbo_cbom_wr_02]
+
+params:
+  NON_STANDARD_EXTENSION_IMPLEMENTED: false
+  MISALIGNED_AMO: false
+  LRSC_RESERVATION_STRATEGY: "reserve exactly enough to cover the access"
+  LRSC_FAIL_ON_VA_SYNONYM: false
+  LRSC_MISALIGNED_BEHAVIOR: "always raise misaligned exception"
+  LRSC_FAIL_ON_NON_EXACT_LRSC: false
+  MUTABLE_MISA_A: false
+  MUTABLE_MISA_B: false
+  MUTABLE_MISA_M: false
+  MUTABLE_MISA_F: false
+  MUTABLE_MISA_D: false
+  MUTABLE_MISA_C: false
+  MUTABLE_MISA_U: false
+  MUTABLE_MISA_S: false
+  HW_MSTATUS_FS_DIRTY_UPDATE: precise
+  MSTATUS_FS_LEGAL_VALUES: [0, 1, 2, 3]
+  MSTATUS_VS_LEGAL_VALUES: [0]
+  MEDELEG_DELEGATABLE: [true, true, true, true, true, true, true, true, true, true, false, false, true, true, false,
+                        true, false, false, false, false, false, false, false, false, false, false, false, false,
+                        false, false, false, false, false, false, false, false, false, false, false, false, false,
+                        false, false, false, false, false, false, false, false, false, false, false, false, false,
+                        false, false, false, false, false, false, false, false, false, false]
+  MIDELEG_DELEGATABLE: [false, true, false, false, false, true, false, false, false, true, false, false, false,
+                        false, false, false, false, false, false, false, false, false, false, false, false, false,
+                        false, false, false, false, false, false, false, false, false, false, false, false, false,
+                        false, false, false, false, false, false, false, false, false, false, false, false, false,
+                        false, false, false, false, false, false, false, false, false, false, false, false]
+  WFI_U_MODE: false
+  UXLEN: [64]
+  TRAP_ON_ECALL_FROM_U: true
+  ASID_WIDTH: 16
+  SEI_INTR_IMPL: true
+  SSI_INTR_IMPL: true
+  STI_INTR_IMPL: true
+  SXLEN: [64]
+  REPORT_VA_IN_MTVAL_ON_LOAD_PAGE_FAULT: true
+  REPORT_VA_IN_MTVAL_ON_STORE_AMO_PAGE_FAULT: true
+  REPORT_VA_IN_MTVAL_ON_INSTRUCTION_PAGE_FAULT: true
+  REPORT_VA_IN_STVAL_ON_BREAKPOINT: true
+  REPORT_VA_IN_STVAL_ON_LOAD_MISALIGNED: true
+  REPORT_VA_IN_STVAL_ON_STORE_AMO_MISALIGNED: true
+  REPORT_VA_IN_STVAL_ON_INSTRUCTION_MISALIGNED: true
+  REPORT_VA_IN_STVAL_ON_LOAD_ACCESS_FAULT: true
+  REPORT_VA_IN_STVAL_ON_STORE_AMO_ACCESS_FAULT: true
+  REPORT_VA_IN_STVAL_ON_INSTRUCTION_ACCESS_FAULT: true
+  REPORT_VA_IN_STVAL_ON_LOAD_PAGE_FAULT: true
+  REPORT_VA_IN_STVAL_ON_STORE_AMO_PAGE_FAULT: true
+  REPORT_VA_IN_STVAL_ON_INSTRUCTION_PAGE_FAULT: true
+  REPORT_ENCODING_IN_STVAL_ON_ILLEGAL_INSTRUCTION: true
+  STVAL_WIDTH: 64
+  SCOUNTENABLE_EN: [true, false, true, true, true, true, true, true, true, false, false, false, false, false, false,
+                    false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+                    false, false, false]
+  STVEC_MODES: [0, 1]
+  STVEC_BASE_ALIGNMENT_VECTORED: 256
+  SATP_MODE_BARE: true
+  TRAP_ON_ECALL_FROM_S: true
+  MEI_INTR_IMPL: true
+  MSI_INTR_IMPL: true
+  MTI_INTR_IMPL: true
+  TIME_CSR_IMPLEMENTED: false
+  CACHE_BLOCK_SIZE: 16
+  FORCE_UPGRADE_CBO_INVAL_TO_FLUSH: false
+  WFI_FINITE: false
+  PRECISE_SYNCHRONOUS_EXCEPTIONS: true
+  TRAP_ON_ECALL_FROM_M: true
+  TRAP_ON_EBREAK: true
+  MARCHID_IMPLEMENTED: true
+  ARCH_ID_VALUE: 3
+  MIMPID_IMPLEMENTED: false
+  VENDOR_ID_BANK: 12
+  VENDOR_ID_OFFSET: 2
+  CONFIG_PTR_ADDRESS: 0
+  MISALIGNED_LDST: false
+  MISALIGNED_LDST_EXCEPTION_PRIORITY: low
+  TRAP_ON_ILLEGAL_WLRL: false
+  TRAP_ON_UNIMPLEMENTED_INSTRUCTION: true
+  TRAP_ON_RESERVED_INSTRUCTION: true
+  TRAP_ON_UNIMPLEMENTED_CSR: true
+  REPORT_VA_IN_MTVAL_ON_BREAKPOINT: true
+  REPORT_VA_IN_MTVAL_ON_LOAD_MISALIGNED: true
+  REPORT_VA_IN_MTVAL_ON_STORE_AMO_MISALIGNED: true
+  REPORT_VA_IN_MTVAL_ON_INSTRUCTION_MISALIGNED: true
+  REPORT_VA_IN_MTVAL_ON_LOAD_ACCESS_FAULT: true
+  REPORT_VA_IN_MTVAL_ON_STORE_AMO_ACCESS_FAULT: true
+  REPORT_VA_IN_MTVAL_ON_INSTRUCTION_ACCESS_FAULT: true
+  REPORT_ENCODING_IN_MTVAL_ON_ILLEGAL_INSTRUCTION: true
+  MTVAL_WIDTH: 64
+  PMA_GRANULARITY: 12
+  PHYS_ADDR_WIDTH: 56
+  MISA_CSR_IMPLEMENTED: true
+  MTVEC_ACCESS: rw
+  MTVEC_MODES: [0, 1]
+  MTVEC_BASE_ALIGNMENT_DIRECT: 4
+  MTVEC_BASE_ALIGNMENT_VECTORED: 256
+  MTVEC_ILLEGAL_WRITE_BEHAVIOR: custom
+  NUM_PMP_ENTRIES: 16
+  NUM_USABLE_PMP_ENTRIES: 8
+  PMP_GRANULARITY: 3
+  PMP_NA4_SUPPORTED: false
+  PMP_NAPOT_SUPPORTED: true
+  PMP_TOR_SUPPORTED: true
+  HPM_COUNTER_EN: [false, false, false, true, true, true, true, true, true, false, false, false, false, false, false,
+                   false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+                   false, false, false]
+  HPM_COUNTER3_WIDTH: 64
+  HPM_COUNTER4_WIDTH: 64
+  HPM_COUNTER5_WIDTH: 64
+  HPM_COUNTER6_WIDTH: 64
+  HPM_COUNTER7_WIDTH: 64
+  HPM_COUNTER8_WIDTH: 64
+  HPM_EVENTS: [0]
+  MCOUNTINHIBIT_IMPLEMENTED: true
+  COUNTINHIBIT_EN: [true, false, true, true, true, true, true, true, true, false, false, false, false, false, false,
+                    false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+                    false, false, false]
+  MCOUNTENABLE_EN: [true, false, true, true, true, true, true, true, true, false, false, false, false, false, false,
+                    false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+                    false, false, false]
+
+# Sail settings without a UDB parameter (from ACT4's fpga_linux_cv64a6 sail.json).
+# CVA6's mcounteren bits are all writable, also for counters it does not implement (WARL);
+# UDB's MCOUNTENABLE_EN cannot express that.
+sail:
+  base.mcounteren_writable_bits: {"len": 32, "value": "0xFFFF_FFFF"}
+  base.reserved_behavior.illegal_privilege: "IllegalPriv_Ignore"
+  base.hpmevent_width_bits: 5
+  base.medeleg.delegatable_bits: {"len": 64, "value": "0x0000_0000_0000_B3FF"}
+  base.mideleg.delegatable_bits: {"len": "xlen", "value": "0x0000_0000_0000_0222"}
+  base.writable_fiom: true

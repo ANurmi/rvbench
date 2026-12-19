@@ -1,0 +1,18 @@
+# Ibex as an RV32E core with B, M-mode only and no PMP: exercises rvbench's RV32E path.
+#   rvbench run --dut rvbench-rv32e.yaml -D IBEX_DIR=... [--isa rv32emc]
+extends: rvbench.yaml
+name: ibex-rv32e
+isa: rv32emcb_zcb_zicsr_zifencei_zicntr_zihpm_zicclsm
+modes: [M]
+rtl:
+  defines:
+    IBEX_RV32E: 1
+    IBEX_RV32B: ibex_pkg::RV32BBalanced
+    IBEX_PMP: 0
+params:
+  NUM_PMP_ENTRIES: 0
+  NUM_USABLE_PMP_ENTRIES: null
+  PMP_GRANULARITY: null
+  PMP_TOR_SUPPORTED: null
+  PMP_NA4_SUPPORTED: null
+  PMP_NAPOT_SUPPORTED: null

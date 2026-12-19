@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Entry point usable from any directory: path/to/rvbench/rvbench run --dut ... --isa ...
+here=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
+exec uv run --quiet --project "$here" rvbench "$@"

@@ -1,0 +1,51 @@
+# rvbench DUT manifest for the OpenHW CV32E40P (v1.8.x RTL, RV32IMC, FPU=0, PULP=0).
+#
+#   git clone https://github.com/openhwgroup/cv32e40p /anywhere/cv32e40p
+#   path/to/rvbench/rvbench run --dut path/to/rvbench.yaml -D CV32E40P_DIR=/anywhere/cv32e40p
+#
+# Relative paths are relative to this file. ${VAR}s come from -D, then the environment.
+name: cv32e40p
+
+# Everything the core implements. `--isa` may select a subset (e.g. rv32i_zicsr).
+isa: rv32imc_zicsr_zifencei_zicntr_zicclsm
+modes: [M]
+sm_version: "1.11.0"
+
+vars:
+  DESIGN_RTL_DIR: ${CV32E40P_DIR}/rtl   # referenced by the core's own filelist
+
+rtl:
+  top: cv32e40p_rvbench
+  bus: obi
+  ports: 2              # [0] instruction, [1] data
+  filelists:
+    - ${CV32E40P_DIR}/cv32e40p_manifest.flist
+  files:
+    - cv32e40p_rvbench.sv
+  verilator_flags: [-Wno-lint, -Wno-style, -Wno-MULTIDRIVEN, -Wno-UNOPTFLAT]
+
+# UDB parameters, from the CV32E40P user manual (see ACT4's config/cores/cve4).
+params:
+  MISALIGNED_LDST: true
+  MISALIGNED_LDST_EXCEPTION_PRIORITY: low
+  MISALIGNED_MAX_ATOMICITY_GRANULE_SIZE: 0
+  MISALIGNED_SPLIT_STRATEGY: custom
+  ARCH_ID_VALUE: 0x4
+  IMP_ID_VALUE: 0x0
+  VENDOR_ID_BANK: 0xC
+  VENDOR_ID_OFFSET: 0x2
+  MARCHID_IMPLEMENTED: true
+  MIMPID_IMPLEMENTED: true
+  MTVEC_MODES: [0, 1]
+  MTVEC_ILLEGAL_WRITE_BEHAVIOR: custom
+  MTVEC_BASE_ALIGNMENT_DIRECT: 256
+  MTVEC_BASE_ALIGNMENT_VECTORED: 256
+  HPM_EVENTS: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  HPM_COUNTER_EN: [false, false, false, true, false, false, false, false, false, false, false, false, false,
+                   false, false, false, false, false, false, false, false, false, false, false, false, false,
+                   false, false, false, false, false, false]
+  HPM_COUNTER3_WIDTH: 64
+  MCOUNTINHIBIT_IMPLEMENTED: true
+  COUNTINHIBIT_EN: [true, false, true, true, false, false, false, false, false, false, false, false, false,
+                    false, false, false, false, false, false, false, false, false, false, false, false, false,
+                    false, false, false, false, false, false]

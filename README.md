@@ -10,16 +10,6 @@ in parallel.
 path/to/rvbench/rvbench run --dut verif/rvbench.yaml --isa rv32emc
 ```
 
-- **Any location.** The DUT sources, the manifest, the working directory and rvbench
-  can all be in different places; paths are resolved relative to the files that
-  name them, and `${VAR}`s come from `-D` or the environment.
-- **Configuration from the ISA string.** The UDB configuration, `sail.json`, linker
-  script and `rvmodel_macros.h` are generated; the core's parameters go in the
-  manifest (`params:`).
-- **OBI, AXI4-Lite or AXI4** (with optional AXI5 atomics) on one or more ports;
-  RV32/RV64, RV32E, 32/64-bit buses.
-- **Associative memory**: sparse pages, so huge mostly-empty images cost nothing.
-
 Validated with CV32E40P (RV32IMC, on OBI, AXI4-Lite and AXI4), Ibex (RV32IMC + B +
 Zbk*, PMP, U-mode; and RV32E) and CVA6 (RV64GC + B, S/U-mode, Sv39, AXI4 with
 atomics): see `examples/`.

@@ -55,7 +55,9 @@ manifest + --isa ─► configgen ─► UDB yaml, sail.json, link.ld, rvmodel_m
                                     │
 ACT4 (cached, own uv env) ◄─────────┘  test selection, Sail signatures ─► self-checking ELFs
                                                                               │
-manifest rtl ─► Verilator: hw/rvbench_tb.sv + wrapper + sim/*.cpp ─► Vrvbench_tb ─► run each ELF
+manifest rtl, wrapper ─┐                                                      │
+src/rvbench/hw/*.sv ───┼─► Verilator ─► Vrvbench_tb ──────────────────────► run each ELF
+src/rvbench/sim/*.cpp ─┘
 ```
 
 Each test prints `RVCP-SUMMARY: TEST PASSED/FAILED` through the host block and halts

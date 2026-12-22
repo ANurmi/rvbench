@@ -1,48 +1,50 @@
 // SPDX-License-Identifier: Apache-2.0
-// rvbench wrapper for the OpenHW CVA6 (cva6_example_axi), one AXI4 port with AXI5 atomics.
+// rvbench wrapper for the OpenHW CVA6 (cva6_example_axi). CVA6 has a single AXI4 master
+// shared by fetch and data, so the wrapper has only the data interface (rtl.instr_port: false),
+// with AXI5 atomics (rtl.axi_atomics: true). See docs/dut-interface.md.
 // The CVA6 target (XLEN, extensions, caches) comes from config/target/${TARGET_CFG}.
-// rvbench port contract: docs/dut-interface.md (axi4, ports: 1, rtl.axi_atomics: true).
 `include "axi_types.svh"
 `include "cvxif_types.svh"
 
 module cva6_rvbench (
-  input  logic            clk_i,
-  input  logic            rst_ni,
-  input  logic [63:0]     boot_addr_i,
-  input  logic [31:0]     irq_i,
+  input  logic         clk_i,
+  input  logic         rst_ni,
+  input  logic [63:0]  boot_addr_i,
+  input  logic [31:0]  irq_i,
 
-  output logic [0:0]      axi_awvalid_o,
-  input  logic [0:0]      axi_awready_i,
-  output logic [0:0][4:0] axi_awid_o,
-  output logic [0:0][63:0] axi_awaddr_o,
-  output logic [0:0][7:0] axi_awlen_o,
-  output logic [0:0][2:0] axi_awsize_o,
-  output logic [0:0][1:0] axi_awburst_o,
-  output logic [0:0]      axi_awlock_o,
-  output logic [0:0][5:0] axi_awatop_o,
-  output logic [0:0]      axi_wvalid_o,
-  input  logic [0:0]      axi_wready_i,
-  output logic [0:0][63:0] axi_wdata_o,
-  output logic [0:0][7:0] axi_wstrb_o,
-  output logic [0:0]      axi_wlast_o,
-  input  logic [0:0]      axi_bvalid_i,
-  output logic [0:0]      axi_bready_o,
-  input  logic [0:0][4:0] axi_bid_i,
-  input  logic [0:0][1:0] axi_bresp_i,
-  output logic [0:0]      axi_arvalid_o,
-  input  logic [0:0]      axi_arready_i,
-  output logic [0:0][4:0] axi_arid_o,
-  output logic [0:0][63:0] axi_araddr_o,
-  output logic [0:0][7:0] axi_arlen_o,
-  output logic [0:0][2:0] axi_arsize_o,
-  output logic [0:0][1:0] axi_arburst_o,
-  output logic [0:0]      axi_arlock_o,
-  input  logic [0:0]      axi_rvalid_i,
-  output logic [0:0]      axi_rready_o,
-  input  logic [0:0][4:0] axi_rid_i,
-  input  logic [0:0][63:0] axi_rdata_i,
-  input  logic [0:0][1:0] axi_rresp_i,
-  input  logic [0:0]      axi_rlast_i
+  // Data interface (AXI4 + AXI5 atomics), also used for instruction fetch
+  output logic         data_awvalid_o,
+  input  logic         data_awready_i,
+  output logic [4:0]   data_awid_o,
+  output logic [63:0]  data_awaddr_o,
+  output logic [7:0]   data_awlen_o,
+  output logic [2:0]   data_awsize_o,
+  output logic [1:0]   data_awburst_o,
+  output logic         data_awlock_o,
+  output logic [5:0]   data_awatop_o,
+  output logic         data_wvalid_o,
+  input  logic         data_wready_i,
+  output logic [63:0]  data_wdata_o,
+  output logic [7:0]   data_wstrb_o,
+  output logic         data_wlast_o,
+  input  logic         data_bvalid_i,
+  output logic         data_bready_o,
+  input  logic [4:0]   data_bid_i,
+  input  logic [1:0]   data_bresp_i,
+  output logic         data_arvalid_o,
+  input  logic         data_arready_i,
+  output logic [4:0]   data_arid_o,
+  output logic [63:0]  data_araddr_o,
+  output logic [7:0]   data_arlen_o,
+  output logic [2:0]   data_arsize_o,
+  output logic [1:0]   data_arburst_o,
+  output logic         data_arlock_o,
+  input  logic         data_rvalid_i,
+  output logic         data_rready_o,
+  input  logic [4:0]   data_rid_i,
+  input  logic [63:0]  data_rdata_i,
+  input  logic [1:0]   data_rresp_i,
+  input  logic         data_rlast_i
 );
   localparam config_pkg::cva6_cfg_t CVA6Cfg = build_config_pkg::build_config(cva6_config_pkg::cva6_cfg);
   localparam type axi_ar_chan_t = `AXI_AR_CHAN_T(CVA6Cfg);
@@ -92,40 +94,40 @@ module cva6_rvbench (
     .dcls_alarm_o ()
   );
 
-  assign axi_awvalid_o[0] = req.aw_valid;
-  assign axi_awid_o[0]    = req.aw.id;
-  assign axi_awaddr_o[0]  = 64'(req.aw.addr);
-  assign axi_awlen_o[0]   = req.aw.len;
-  assign axi_awsize_o[0]  = req.aw.size;
-  assign axi_awburst_o[0] = req.aw.burst;
-  assign axi_awlock_o[0]  = req.aw.lock;
-  assign axi_awatop_o[0]  = req.aw.atop;
-  assign axi_wvalid_o[0]  = req.w_valid;
-  assign axi_wdata_o[0]   = req.w.data;
-  assign axi_wstrb_o[0]   = req.w.strb;
-  assign axi_wlast_o[0]   = req.w.last;
-  assign axi_bready_o[0]  = req.b_ready;
-  assign axi_arvalid_o[0] = req.ar_valid;
-  assign axi_arid_o[0]    = req.ar.id;
-  assign axi_araddr_o[0]  = 64'(req.ar.addr);
-  assign axi_arlen_o[0]   = req.ar.len;
-  assign axi_arsize_o[0]  = req.ar.size;
-  assign axi_arburst_o[0] = req.ar.burst;
-  assign axi_arlock_o[0]  = req.ar.lock;
-  assign axi_rready_o[0]  = req.r_ready;
+  assign data_awvalid_o = req.aw_valid;
+  assign data_awid_o    = req.aw.id;
+  assign data_awaddr_o  = 64'(req.aw.addr);
+  assign data_awlen_o   = req.aw.len;
+  assign data_awsize_o  = req.aw.size;
+  assign data_awburst_o = req.aw.burst;
+  assign data_awlock_o  = req.aw.lock;
+  assign data_awatop_o  = req.aw.atop;
+  assign data_wvalid_o  = req.w_valid;
+  assign data_wdata_o   = req.w.data;
+  assign data_wstrb_o   = req.w.strb;
+  assign data_wlast_o   = req.w.last;
+  assign data_bready_o  = req.b_ready;
+  assign data_arvalid_o = req.ar_valid;
+  assign data_arid_o    = req.ar.id;
+  assign data_araddr_o  = 64'(req.ar.addr);
+  assign data_arlen_o   = req.ar.len;
+  assign data_arsize_o  = req.ar.size;
+  assign data_arburst_o = req.ar.burst;
+  assign data_arlock_o  = req.ar.lock;
+  assign data_rready_o  = req.r_ready;
 
   always_comb begin
     resp          = '0;
-    resp.aw_ready = axi_awready_i[0];
-    resp.w_ready  = axi_wready_i[0];
-    resp.ar_ready = axi_arready_i[0];
-    resp.b_valid  = axi_bvalid_i[0];
-    resp.b.id     = axi_bid_i[0];
-    resp.b.resp   = axi_bresp_i[0];
-    resp.r_valid  = axi_rvalid_i[0];
-    resp.r.id     = axi_rid_i[0];
-    resp.r.data   = axi_rdata_i[0];
-    resp.r.resp   = axi_rresp_i[0];
-    resp.r.last   = axi_rlast_i[0];
+    resp.aw_ready = data_awready_i;
+    resp.w_ready  = data_wready_i;
+    resp.ar_ready = data_arready_i;
+    resp.b_valid  = data_bvalid_i;
+    resp.b.id     = data_bid_i;
+    resp.b.resp   = data_bresp_i;
+    resp.r_valid  = data_rvalid_i;
+    resp.r.id     = data_rid_i;
+    resp.r.data   = data_rdata_i;
+    resp.r.resp   = data_rresp_i;
+    resp.r.last   = data_rlast_i;
   end
 endmodule

@@ -5,10 +5,10 @@ manifest (`rvbench.yaml`). The CPU sources stay in their own checkout, passed wi
 
 | Example | Core / ISA | Bus | Manifest(s) |
 | ------- | ---------- | --- | ----------- |
-| `cv32e40p/` | OpenHW CV32E40P, RV32IMC, M-mode | OBI ×2; AXI4-Lite ×2 and AXI4 ×2 through `obi2axi.sv` | `rvbench.yaml`, `rvbench-axi4lite.yaml`, `rvbench-axi4.yaml` |
-| `ibex/` | lowRISC Ibex (e9f5534), RV32IMC + B + Zbc/Zbk* + Zcb, M+U, 16 PMP | OBI ×2 | `rvbench.yaml` |
-| `ibex/` | Ibex as RV32E + B + Zcb, M-mode | OBI ×2 | `rvbench-rv32e.yaml` (try `--isa rv32emc`) |
-| `cva6/` | OpenHW CVA6 `fpga_linux_cv64a6`, RV64GC + B + Zbc/Zbk*/Zkn* + Zcb/Zicbom/Zicond, M+S+U, Sv39, 8 PMP | AXI4 ×1, 64-bit, AXI5 atomics | `rvbench.yaml` |
+| `cv32e40p/` | OpenHW CV32E40P, RV32IMC, M-mode | OBI instr + data; AXI4-Lite and AXI4 through `obi2axi.sv` | `rvbench.yaml`, `rvbench-axi4lite.yaml`, `rvbench-axi4.yaml` |
+| `ibex/` | lowRISC Ibex (e9f5534), RV32IMC + B + Zbc/Zbk* + Zcb, M+U, 16 PMP | OBI instr + data | `rvbench.yaml` |
+| `ibex/` | Ibex as RV32E + B + Zcb, M-mode | OBI instr + data | `rvbench-rv32e.yaml` (try `--isa rv32emc`) |
+| `cva6/` | OpenHW CVA6 `fpga_linux_cv64a6`, RV64GC + B + Zbc/Zbk*/Zkn* + Zcb/Zicbom/Zicond, M+S+U, Sv39, 8 PMP | AXI4 data only (shared fetch), 64-bit, AXI5 atomics | `rvbench.yaml` |
 
 ```bash
 rvbench run --dut examples/cv32e40p/rvbench.yaml -D CV32E40P_DIR=/path/to/cv32e40p

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// rvbench wrapper for lowRISC Ibex (ibex_top). Port 0 = instruction, port 1 = data.
+// rvbench wrapper for lowRISC Ibex (ibex_top): the core's OBI instruction and data
+// interfaces. See docs/dut-interface.md.
 //
 // Configuration through defines (set in the manifest's rtl.defines):
 //   IBEX_RV32E   0/1                       RV32E base (16 registers)
@@ -19,25 +20,30 @@
 `endif
 
 module ibex_rvbench (
-  input  logic             clk_i,
-  input  logic             rst_ni,
-  input  logic [31:0]      boot_addr_i,
-  input  logic [31:0]      irq_i,
+  input  logic        clk_i,
+  input  logic        rst_ni,
+  input  logic [31:0] boot_addr_i,
+  input  logic [31:0] irq_i,
 
-  output logic [1:0]       obi_req_o,
-  input  logic [1:0]       obi_gnt_i,
-  output logic [1:0][31:0] obi_addr_o,
-  output logic [1:0]       obi_we_o,
-  output logic [1:0][3:0]  obi_be_o,
-  output logic [1:0][31:0] obi_wdata_o,
-  input  logic [1:0]       obi_rvalid_i,
-  input  logic [1:0][31:0] obi_rdata_i,
-  input  logic [1:0]       obi_err_i
+  // Instruction interface (OBI, read-only)
+  output logic        instr_req_o,
+  input  logic        instr_gnt_i,
+  output logic [31:0] instr_addr_o,
+  input  logic        instr_rvalid_i,
+  input  logic [31:0] instr_rdata_i,
+  input  logic        instr_err_i,
+
+  // Data interface (OBI)
+  output logic        data_req_o,
+  input  logic        data_gnt_i,
+  output logic [31:0] data_addr_o,
+  output logic        data_we_o,
+  output logic [3:0]  data_be_o,
+  output logic [31:0] data_wdata_o,
+  input  logic        data_rvalid_i,
+  input  logic [31:0] data_rdata_i,
+  input  logic        data_err_i
 );
-  assign obi_we_o[0]    = 1'b0;
-  assign obi_be_o[0]    = 4'hF;
-  assign obi_wdata_o[0] = '0;
-
   ibex_top #(
     .BaseIsa         (ibex_pkg::BaseIsaRV32I),
     .RV32E           (`IBEX_RV32E),
@@ -71,27 +77,27 @@ module ibex_rvbench (
     .boot_addr_i           (boot_addr_i - 32'h80),
     .trvk_heap_base_addr_i (32'h0),
 
-    .instr_req_o       (obi_req_o[0]),
-    .instr_gnt_i       (obi_gnt_i[0]),
-    .instr_rvalid_i    (obi_rvalid_i[0]),
-    .instr_addr_o      (obi_addr_o[0]),
-    .instr_rdata_i     (obi_rdata_i[0]),
+    .instr_req_o,
+    .instr_gnt_i,
+    .instr_rvalid_i,
+    .instr_addr_o,
+    .instr_rdata_i,
     .instr_rdata_intg_i(7'h0),
-    .instr_err_i       (obi_err_i[0]),
+    .instr_err_i,
 
-    .data_req_o       (obi_req_o[1]),
-    .data_gnt_i       (obi_gnt_i[1]),
-    .data_rvalid_i    (obi_rvalid_i[1]),
-    .data_we_o        (obi_we_o[1]),
-    .data_be_o        (obi_be_o[1]),
-    .data_addr_o      (obi_addr_o[1]),
-    .data_wdata_o     (obi_wdata_o[1]),
+    .data_req_o,
+    .data_gnt_i,
+    .data_rvalid_i,
+    .data_we_o,
+    .data_be_o,
+    .data_addr_o,
+    .data_wdata_o,
     .data_wdata_intg_o(),
     .data_tag_o       (),
-    .data_rdata_i     (obi_rdata_i[1]),
+    .data_rdata_i,
     .data_rdata_intg_i(7'h0),
     .data_tag_i       (1'b0),
-    .data_err_i       (obi_err_i[1]),
+    .data_err_i,
 
     .trvk_revbm_req_o       (),
     .trvk_revbm_gnt_i       (1'b0),

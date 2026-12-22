@@ -23,13 +23,14 @@ source $HOME/eda/rvbench-env.sh                    # every shell (absolute paths
 ```
 
 Also needed: `uv`, `git`, `make`, and a C++ compiler for Verilator. The first run
-creates the ACT4 Python environment and generates the test sources that ACT4 does
-not ship into `~/.cache/rvbench` (`RVBENCH_CACHE_DIR` to change), once per ACT4
-revision.
+fetches the pinned ACT4 revision, creates its Python environment and generates the
+test sources that ACT4 does not ship, all into `~/.cache/rvbench`
+(`RVBENCH_CACHE_DIR` to change), once per ACT4 revision. `RVBENCH_ACT4_DIR` points
+rvbench at an existing riscv-arch-test checkout instead.
 
 ## Using it from a CPU project
 
-1. Add rvbench as a submodule (or point at a shared checkout).
+1. Add rvbench to the project (`uv add`, a submodule, or a shared checkout).
 2. Write a wrapper exposing rvbench's port contract (`docs/dut-interface.md`).
 3. Write a manifest (`docs/manifest.md`); start from an `examples/*/rvbench.yaml`.
 4. Run:
@@ -52,9 +53,11 @@ Useful options: `-j N`, `--stall PCT` (random bus back-pressure), `--timeout CYC
 ```
 manifest + --isa ─► configgen ─► UDB yaml, sail.json, link.ld, rvmodel_macros.h
                                     │
-ACT4 (submodule, own uv env) ◄──────┘  test selection, Sail signatures ─► self-checking ELFs
+ACT4 (cached, own uv env) ◄─────────┘  test selection, Sail signatures ─► self-checking ELFs
                                                                               │
-manifest rtl ─► Verilator: hw/rvbench_tb.sv + wrapper + sim/*.cpp ─► Vrvbench_tb ─► run each ELF
+manifest rtl, wrapper ─┐                                                      │
+src/rvbench/hw/*.sv ───┼─► Verilator ─► Vrvbench_tb ──────────────────────► run each ELF
+src/rvbench/sim/*.cpp ─┘
 ```
 
 Each test prints `RVCP-SUMMARY: TEST PASSED/FAILED` through the host block and halts

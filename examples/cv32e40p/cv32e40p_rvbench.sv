@@ -1,26 +1,31 @@
 // SPDX-License-Identifier: Apache-2.0
-// rvbench wrapper for the OpenHW CV32E40P (RV32IMC, no FPU, no PULP extensions).
-// Port 0 = instruction OBI port, port 1 = data OBI port. See docs/dut-interface.md.
+// rvbench wrapper for the OpenHW CV32E40P (RV32IMC, no FPU, no PULP extensions):
+// the core's OBI instruction and data interfaces. See docs/dut-interface.md.
 module cv32e40p_rvbench (
-  input  logic             clk_i,
-  input  logic             rst_ni,
-  input  logic [31:0]      boot_addr_i,
-  input  logic [31:0]      irq_i,
+  input  logic        clk_i,
+  input  logic        rst_ni,
+  input  logic [31:0] boot_addr_i,
+  input  logic [31:0] irq_i,
 
-  output logic [1:0]       obi_req_o,
-  input  logic [1:0]       obi_gnt_i,
-  output logic [1:0][31:0] obi_addr_o,
-  output logic [1:0]       obi_we_o,
-  output logic [1:0][3:0]  obi_be_o,
-  output logic [1:0][31:0] obi_wdata_o,
-  input  logic [1:0]       obi_rvalid_i,
-  input  logic [1:0][31:0] obi_rdata_i,
-  input  logic [1:0]       obi_err_i
+  // Instruction interface (OBI, read-only)
+  output logic        instr_req_o,
+  input  logic        instr_gnt_i,
+  output logic [31:0] instr_addr_o,
+  input  logic        instr_rvalid_i,
+  input  logic [31:0] instr_rdata_i,
+  input  logic        instr_err_i,
+
+  // Data interface (OBI)
+  output logic        data_req_o,
+  input  logic        data_gnt_i,
+  output logic [31:0] data_addr_o,
+  output logic        data_we_o,
+  output logic [3:0]  data_be_o,
+  output logic [31:0] data_wdata_o,
+  input  logic        data_rvalid_i,
+  input  logic [31:0] data_rdata_i,
+  input  logic        data_err_i
 );
-  assign obi_we_o[0]    = 1'b0;
-  assign obi_be_o[0]    = 4'hF;
-  assign obi_wdata_o[0] = '0;
-
   cv32e40p_top #(
     .COREV_PULP      (0),
     .COREV_CLUSTER   (0),
@@ -38,20 +43,20 @@ module cv32e40p_rvbench (
     .hart_id_i          (32'h0),
     .dm_exception_addr_i(32'h0),
 
-    .instr_req_o   (obi_req_o[0]),
-    .instr_gnt_i   (obi_gnt_i[0]),
-    .instr_rvalid_i(obi_rvalid_i[0]),
-    .instr_addr_o  (obi_addr_o[0]),
-    .instr_rdata_i (obi_rdata_i[0]),
+    .instr_req_o,
+    .instr_gnt_i,
+    .instr_rvalid_i,
+    .instr_addr_o,
+    .instr_rdata_i,
 
-    .data_req_o   (obi_req_o[1]),
-    .data_gnt_i   (obi_gnt_i[1]),
-    .data_rvalid_i(obi_rvalid_i[1]),
-    .data_we_o    (obi_we_o[1]),
-    .data_be_o    (obi_be_o[1]),
-    .data_addr_o  (obi_addr_o[1]),
-    .data_wdata_o (obi_wdata_o[1]),
-    .data_rdata_i (obi_rdata_i[1]),
+    .data_req_o,
+    .data_gnt_i,
+    .data_rvalid_i,
+    .data_we_o,
+    .data_be_o,
+    .data_addr_o,
+    .data_wdata_o,
+    .data_rdata_i,
 
     .irq_i    (irq_i),
     .irq_ack_o(),
@@ -66,6 +71,7 @@ module cv32e40p_rvbench (
     .core_sleep_o  ()
   );
 
+  // CV32E40P has no bus error inputs.
   logic unused;
-  assign unused = ^obi_err_i;
+  assign unused = instr_err_i ^ data_err_i;
 endmodule

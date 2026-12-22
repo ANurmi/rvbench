@@ -17,7 +17,7 @@ vars:                         # derived variables, e.g. for a vendor filelist
 rtl:
   top: mycpu_rvbench          # wrapper module, see dut-interface.md
   bus: obi                    # obi | axi4lite | axi4
-  ports: 2                    # master ports on the wrapper
+  instr_port: true            # instr_* interface besides data_*; false: one shared bus (data_*)
   addr_width: 32              # AW
   data_width: 32              # DW: 32 or 64
   id_width: 4                 # IDW (axi4)

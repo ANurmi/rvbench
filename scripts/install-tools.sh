@@ -7,7 +7,7 @@
 #   EDA_ROOT=/opt/eda scripts/install-tools.sh     # default: $HOME/eda
 #   source /opt/eda/rvbench-env.sh
 #
-# Tools (versions pinned to what the ACT4 submodule is validated against):
+# Tools (versions pinned to what ACT4 at paths.ACT4_REV is validated against):
 #   - Verilator           built from source
 #   - riscv-none-elf-gcc  xPack prebuilt (multilib incl. rv32e/ilp32e)
 #   - sail_riscv_sim      sail-riscv prebuilt release (ACT4 reference model)
@@ -18,7 +18,7 @@ set -euo pipefail
 EDA_ROOT=${EDA_ROOT:-$HOME/eda}
 VERILATOR_VERSION=${VERILATOR_VERSION:-5.054}
 XPACK_GCC_VERSION=${XPACK_GCC_VERSION:-15.2.0-1}
-SAIL_VERSION=${SAIL_VERSION:-0.17.1}   # must match submodules/riscv-arch-test/Dockerfile
+SAIL_VERSION=${SAIL_VERSION:-0.17.1}   # must match SAIL_VERSION in ACT4's Dockerfile at paths.ACT4_REV
 
 EDA_ROOT=$(mkdir -p "$EDA_ROOT" && cd "$EDA_ROOT" && pwd)
 SRC=$EDA_ROOT/src

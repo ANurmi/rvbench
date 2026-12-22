@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """Drive the ACT4 framework: test generation, UDB pruning and self-checking ELF builds.
 
-ACT4 runs in its own uv environment (submodules/riscv-arch-test). rvbench talks
-to it only through ``act4_shim.py``, executed by that environment's interpreter.
-Generated test sources go to a cache directory, never into the submodule, so a
-shared read-only rvbench checkout works.
+ACT4 runs in its own uv environment, in the checkout ``paths.act4_dir()`` returns
+(RVBENCH_ACT4_DIR, or the pinned revision fetched into the cache). rvbench talks to it
+only through ``act4_shim.py``, executed by that environment's interpreter. Generated
+test sources go to a cache directory, never into the ACT4 checkout, so a shared
+read-only checkout works.
 """
 
 from __future__ import annotations
@@ -61,9 +62,9 @@ def _is_vector(suite: str) -> bool:
 def ensure_tests(cache_dir: Path, jobs: int, *, vector: bool = False) -> Path:
     """Assemble the ACT4 test tree for this ACT4 revision and return its path.
 
-    Suites checked into ACT4 are symlinked from the submodule. Only the rest (most
+    Suites checked into ACT4 are symlinked from the ACT4 checkout. Only the rest (most
     privileged suites, and vector suites when ``vector`` is set) is generated with
-    ACT4's testgen, once, into the shared cache. Nothing is written to the submodule.
+    ACT4's testgen, once, into the shared cache. Nothing is written to the ACT4 checkout.
     """
     act4 = paths.act4_dir()
     tests = cache_dir / f"act4-tests-{paths.act4_revision()}"

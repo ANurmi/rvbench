@@ -17,7 +17,7 @@ atomics): see `examples/`.
 ## Setup
 
 ```bash
-git clone --recurse-submodules <rvbench-url>      # or: git submodule update --init
+uv add git+https://github.com/ANurmi/rvbench     # or: git clone <rvbench-url>; ACT4 is fetched on first use
 EDA_ROOT=$HOME/eda scripts/install-tools.sh        # Verilator, riscv-none-elf-gcc, Sail
 source $HOME/eda/rvbench-env.sh                    # every shell (absolute paths, shareable)
 ```

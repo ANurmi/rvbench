@@ -1,4 +1,0 @@
-[submodule "submodules/riscv-arch-test"]
-	path = submodules/riscv-arch-test
-	url = https://github.com/riscv-non-isa/riscv-arch-test
-	branch = act4

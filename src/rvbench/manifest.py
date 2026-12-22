@@ -42,7 +42,7 @@ def expand_vars(text: str, variables: dict[str, str], where: str) -> str:
 class Rtl:
     top: str
     bus: str
-    ports: int
+    instr_port: bool  # separate instruction interface (instr_*); false: the core fetches through data_*
     addr_width: int
     data_width: int
     id_width: int
@@ -232,6 +232,9 @@ def load_manifest(path: str | Path, variables: dict[str, str] | None = None) -> 
         raise ManifestError(f"{path}: name must be filesystem-safe, got {data['name']!r}")
 
     r = data["rtl"]
+    if "ports" in r:
+        raise ManifestError(f"{path}: rtl.ports was replaced by rtl.instr_port (true: instr_* and data_* "
+                            "interfaces, false: data_* only); see docs/dut-interface.md")
     for key in ("top", "bus"):
         if key not in r:
             raise ManifestError(f"{path}: rtl.{key} is required")
@@ -263,7 +266,7 @@ def load_manifest(path: str | Path, variables: dict[str, str] | None = None) -> 
     rtl = Rtl(
         top=r["top"],
         bus=r["bus"],
-        ports=_int(r.get("ports", 2), "rtl.ports"),
+        instr_port=bool(r.get("instr_port", True)),
         addr_width=_int(r.get("addr_width", 32), "rtl.addr_width"),
         data_width=_int(r.get("data_width", 32), "rtl.data_width"),
         id_width=_int(r.get("id_width", 4), "rtl.id_width"),
@@ -277,8 +280,6 @@ def load_manifest(path: str | Path, variables: dict[str, str] | None = None) -> 
         raise ManifestError(f"{path}: rtl.axi_atomics needs rtl.bus: axi4")
     if rtl.data_width not in (32, 64):
         raise ManifestError(f"{path}: rtl.data_width must be 32 or 64")
-    if not 1 <= rtl.ports <= 8:
-        raise ManifestError(f"{path}: rtl.ports must be 1..8")
 
     m = data.get("memory") or {}
     ram_base = _int(m.get("ram_base", 0x8000_0000), "memory.ram_base")

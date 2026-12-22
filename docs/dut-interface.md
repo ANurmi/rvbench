@@ -20,36 +20,48 @@ Use `boot_addr_i` or ignore it if the reset vector is hard-wired (then set
 
 ## Bus ports
 
-All bus signals are packed arrays with one element per master port
-(`[N-1:0]`, `N = rtl.ports`). Widths come from the manifest: `AW = rtl.addr_width`,
-`DW = rtl.data_width` (32 or 64), `IDW = rtl.id_width`. Port 0 is usually instruction
-fetch and port 1 data, but every port sees the same memory map.
+The wrapper has two master interfaces, each served by its own slave on the same
+memory map:
+
+- an **instruction interface**, prefix `instr_`: read-only, used for instruction fetch;
+- a **data interface**, prefix `data_`: loads, stores and atomics.
+
+A core with one bus shared by fetch and data (like CVA6) sets `rtl.instr_port: false`
+and has only the data interface. Both interfaces use the protocol of `rtl.bus`.
+Widths come from the manifest: `AW = rtl.addr_width`, `DW = rtl.data_width` (32 or
+64), `IDW = rtl.id_width`. Every signal is a plain vector of the width given.
 
 ### `bus: obi`
 
-`obi_req_o`, `obi_gnt_i`, `obi_addr_o[AW]`, `obi_we_o`, `obi_be_o[DW/8]`,
-`obi_wdata_o[DW]`, `obi_rvalid_i`, `obi_rdata_i[DW]`, `obi_err_i`.
+| Instruction (`instr_`)                    | Data (`data_`)                                         |
+| ----------------------------------------- | ------------------------------------------------------ |
+| `req_o`, `gnt_i`, `addr_o[AW]`            | `req_o`, `gnt_i`, `addr_o[AW]`, `we_o`, `be_o[DW/8]`, `wdata_o[DW]` |
+| `rvalid_i`, `rdata_i[DW]`, `err_i`        | `rvalid_i`, `rdata_i[DW]`, `err_i`                     |
 
-The slave grants in the same cycle (unless stalled) and answers every granted
+These are the names of Ibex's and CV32E40P's own ports, so their wrappers connect them
+by name. The slave grants in the same cycle (unless stalled) and answers every granted
 request in the next cycle, in order, so any number of outstanding requests works.
 
 ### `bus: axi4lite`
 
-`axil_{aw,w,ar}valid_o`, `axil_{aw,w,ar}ready_i`, `axil_awaddr_o`, `axil_awprot_o`,
-`axil_wdata_o`, `axil_wstrb_o`, `axil_bvalid_i`, `axil_bready_o`, `axil_bresp_i`,
-`axil_araddr_o`, `axil_arprot_o`, `axil_rvalid_i`, `axil_rready_o`, `axil_rdata_i`,
-`axil_rresp_i`.
+| Instruction (`instr_`)                                  | Data (`data_`)                                       |
+| ------------------------------------------------------- | ---------------------------------------------------- |
+|                                                         | `awvalid_o`, `awready_i`, `awaddr_o`, `awprot_o`     |
+|                                                         | `wvalid_o`, `wready_i`, `wdata_o`, `wstrb_o`         |
+|                                                         | `bvalid_i`, `bready_o`, `bresp_i`                    |
+| `arvalid_o`, `arready_i`, `araddr_o`, `arprot_o`        | `arvalid_o`, `arready_i`, `araddr_o`, `arprot_o`     |
+| `rvalid_i`, `rready_o`, `rdata_i`, `rresp_i`            | `rvalid_i`, `rready_o`, `rdata_i`, `rresp_i`         |
 
 ### `bus: axi4`
 
-AXI4-Lite's signals with prefix `axi_`, minus `prot`, plus `axi_awid_o`,
-`axi_awlen_o`, `axi_awsize_o`, `axi_awburst_o`, `axi_wlast_o`, `axi_bid_i`,
-`axi_arid_o`, `axi_arlen_o`, `axi_arsize_o`, `axi_arburst_o`, `axi_rid_i`,
-`axi_rlast_i`. FIXED, INCR and WRAP bursts and narrow transfers are supported; one
-read and one write burst are in flight at a time.
+AXI4-Lite's signals minus `prot`, plus `awid_o`, `awlen_o`, `awsize_o`, `awburst_o`,
+`wlast_o`, `bid_i`, `arid_o`, `arlen_o`, `arsize_o`, `arburst_o`, `rid_i`, `rlast_i`
+(the instruction interface again has only the AR and R ones). FIXED, INCR and WRAP
+bursts and narrow transfers are supported; one read and one write burst are in flight
+at a time per interface.
 
-With `rtl.axi_atomics: true` the wrapper also has `axi_awlock_o`, `axi_awatop_o[6]`
-and `axi_arlock_o`:
+With `rtl.axi_atomics: true` the data interface also has `data_awlock_o`,
+`data_awatop_o[6]` and `data_arlock_o`:
 
 - AXI5 AtomicStore, AtomicLoad (ADD, CLR, EOR, SET, SMAX, SMIN, UMAX, UMIN) and
   AtomicSwap, single beat. AtomicLoad and AtomicSwap return the old value as one R

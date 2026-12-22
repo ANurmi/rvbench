@@ -69,6 +69,17 @@ def test_unknown_key_rejected(tmp_path: Path):
         load_manifest(m)
 
 
+def test_instr_port(tmp_path: Path):
+    write(tmp_path / "w.sv", "module w; endmodule\n")
+    m = write(tmp_path / "m.yaml", "name: x\nisa: rv32i\nrtl: {top: w, bus: obi, files: [w.sv]}\n")
+    assert load_manifest(m).rtl.instr_port
+    m = write(tmp_path / "m.yaml", "name: x\nisa: rv32i\nrtl: {top: w, bus: obi, files: [w.sv], instr_port: false}\n")
+    assert not load_manifest(m).rtl.instr_port
+    m = write(tmp_path / "m.yaml", "name: x\nisa: rv32i\nrtl: {top: w, bus: obi, files: [w.sv], ports: 2}\n")
+    with pytest.raises(ManifestError, match="instr_port"):
+        load_manifest(m)
+
+
 def test_filelist_cycle(tmp_path: Path):
     write(tmp_path / "a.f", "-f b.f\n")
     write(tmp_path / "b.f", "-f a.f\n")

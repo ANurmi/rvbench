@@ -35,11 +35,11 @@ def verilator_command(man: Manifest, mdir: Path, *, waves: bool, jobs: int) -> l
     defines = {
         "RVBENCH_DUT": r.top,
         f"RVBENCH_BUS_{r.bus.upper()}": "1",
-        "RVBENCH_NPORTS": str(r.ports),
         "RVBENCH_AW": str(r.addr_width),
         "RVBENCH_DW": str(r.data_width),
         "RVBENCH_IDW": str(r.id_width),
         "RVBENCH_BOOT_ADDR": f"{r.addr_width}'h{man.memory.reset_vector:x}",
+        **({"RVBENCH_INSTR_PORT": ""} if r.instr_port else {}),
         **({"RVBENCH_AXI_ATOMICS": ""} if r.axi_atomics else {}),
         **r.defines,
     }

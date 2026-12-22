@@ -19,7 +19,6 @@ memory:
 rtl:
   top: ibex_rvbench
   bus: obi
-  ports: 2              # [0] instruction, [1] data
   filelists: [ibex.f]
   files: [ibex_rvbench.sv]
   defines:

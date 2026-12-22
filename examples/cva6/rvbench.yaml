@@ -27,7 +27,7 @@ vars:
 rtl:
   top: cva6_rvbench
   bus: axi4
-  ports: 1
+  instr_port: false      # one AXI master for fetch and data: the wrapper has only data_*
   addr_width: 64
   data_width: 64
   id_width: 5

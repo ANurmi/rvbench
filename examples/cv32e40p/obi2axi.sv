@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Minimal OBI -> AXI4 / AXI4-Lite bridge, one transaction at a time. Used by the
 // cv32e40p example to exercise rvbench's AXI slaves with a real core.
-// FULL=1 drives single-beat AXI4 (INCR, len 0, ID = ID_VALUE); FULL=0 is AXI4-Lite.
+// Drives single-beat AXI4 (INCR, len 0, ID = ID_VALUE); for AXI4-Lite leave the
+// ID/len/size/burst/last outputs unconnected.
 module obi2axi #(
   parameter int AW = 32,
   parameter int DW = 32,

@@ -47,7 +47,8 @@ Flow (`cli.py` `Session`):
    Output per test is capped (head+tail): a trapping DUT can print gigabytes.
 
 Testbench: `hw/rvbench_tb.sv` picks the bus by define (`RVBENCH_BUS_OBI/AXI4LITE/AXI4`);
-wrapper ports are packed arrays `[N-1:0]` with fixed names (`obi_*`, `axil_*`, `axi_*`).
+the wrapper has a read-only `instr_*` and a `data_*` interface (only `data_*` with
+`rtl.instr_port: false`), each with its own slave; port names are the protocol's signal names.
 Slaves call DPI functions in `sim/rvbench_mem.cpp` (sparse 4 KiB-page memory, CLINT, host
 block, bus errors outside RAM/IO, AXI atomics and the reservation).
 

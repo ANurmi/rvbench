@@ -44,24 +44,24 @@ request in the next cycle, in order, so any number of outstanding requests works
 
 ### `bus: axi4lite`
 
-| Instruction (`instr_`)                                  | Data (`data_`)                                       |
-| ------------------------------------------------------- | ---------------------------------------------------- |
-|                                                         | `awvalid_o`, `awready_i`, `awaddr_o`, `awprot_o`     |
-|                                                         | `wvalid_o`, `wready_i`, `wdata_o`, `wstrb_o`         |
-|                                                         | `bvalid_i`, `bready_o`, `bresp_i`                    |
-| `arvalid_o`, `arready_i`, `araddr_o`, `arprot_o`        | `arvalid_o`, `arready_i`, `araddr_o`, `arprot_o`     |
-| `rvalid_i`, `rready_o`, `rdata_i`, `rresp_i`            | `rvalid_i`, `rready_o`, `rdata_i`, `rresp_i`         |
+| Instruction (`instr_`)                               | Data (`data_`)                                       |
+| ---------------------------------------------------- | ---------------------------------------------------- |
+|                                                      | `aw_valid_o`, `aw_ready_i`, `aw_addr_o`, `aw_prot_o` |
+|                                                      | `w_valid_o`, `w_ready_i`, `w_data_o`, `w_strb_o`     |
+|                                                      | `b_valid_i`, `b_ready_o`, `b_resp_i`                 |
+| `ar_valid_o`, `ar_ready_i`, `ar_addr_o`, `ar_prot_o` | `ar_valid_o`, `ar_ready_i`, `ar_addr_o`, `ar_prot_o` |
+| `r_valid_i`, `r_ready_o`, `r_data_i`, `r_resp_i`     | `r_valid_i`, `r_ready_o`, `r_data_i`, `r_resp_i`     |
 
 ### `bus: axi4`
 
-AXI4-Lite's signals minus `prot`, plus `awid_o`, `awlen_o`, `awsize_o`, `awburst_o`,
-`wlast_o`, `bid_i`, `arid_o`, `arlen_o`, `arsize_o`, `arburst_o`, `rid_i`, `rlast_i`
+AXI4-Lite's signals minus `prot`, plus `aw_id_o`, `aw_len_o`, `aw_size_o`, `aw_burst_o`,
+`w_last_o`, `b_id_i`, `ar_id_o`, `ar_len_o`, `ar_size_o`, `ar_burst_o`, `r_id_i`, `r_last_i`
 (the instruction interface again has only the AR and R ones). FIXED, INCR and WRAP
 bursts and narrow transfers are supported; one read and one write burst are in flight
 at a time per interface.
 
-With `rtl.axi_atomics: true` the data interface also has `data_awlock_o`,
-`data_awatop_o[6]` and `data_arlock_o`:
+With `rtl.axi_atomics: true` the data interface also has `data_aw_lock_o`,
+`data_aw_atop_o[6]` and `data_ar_lock_o`:
 
 - AXI5 AtomicStore, AtomicLoad (ADD, CLR, EOR, SET, SMAX, SMIN, UMAX, UMIN) and
   AtomicSwap, single beat. AtomicLoad and AtomicSwap return the old value as one R
@@ -107,6 +107,7 @@ Vrvbench_tb --elf FILE [--timeout CYCLES] [--trace FILE.fst] [--io-base A]
             [--ram-base A] [--ram-size N] [--mtime-div N] [--stall PCT] [--trace-bus] [--quiet]
 ```
 
-Exit status 0 = pass, 1 = fail, 2 = timeout, 3 = setup error. `--trace` needs a build
+Exit status 0 = pass, 1 = fail, 2 = timeout, 3 = setup error. SIGTERM ends the run as a
+timeout and closes the waveform file, even if the model hangs. `--trace` needs a build
 with `--waves`. `--trace-bus` logs every bus access, which is the quickest way to see
 what a new core does after reset.

@@ -46,7 +46,7 @@ class Rtl:
     addr_width: int
     data_width: int
     id_width: int
-    axi_atomics: bool  # AXI4 wrapper has awlock/awatop/arlock (AXI5 atomics, exclusive access)
+    axi_atomics: bool  # AXI4 wrapper has aw_lock/aw_atop/ar_lock (AXI5 atomics, exclusive access)
     files: list[Path]
     include_dirs: list[Path]
     defines: dict[str, str]
@@ -75,6 +75,7 @@ class Manifest:
     macros: dict[str, str]
     rvmodel_extra: Path | None
     timeout_cycles: int
+    timeout_seconds: int
     timer_divider: int  # clock cycles per mtime tick
     access_faults: list[str]  # subset of load/store/fetch the DUT reports from bus errors
     include_priv_tests: bool
@@ -163,8 +164,8 @@ def _expand_tree(obj: Any, variables: dict[str, str], where: str) -> Any:
 
 
 KNOWN_KEYS = {"extends", "name", "isa", "modes", "sm_version", "vars", "rtl", "memory", "params", "sail", "macros",
-              "rvmodel_extra", "timeout_cycles", "timer_divider", "access_faults", "include_priv_tests",
-              "exclude"}
+              "rvmodel_extra", "timeout_cycles", "timeout_seconds", "timer_divider", "access_faults",
+              "include_priv_tests", "exclude"}
 
 
 def _absolutize(entry: str, base: Path) -> str:
@@ -303,6 +304,9 @@ def load_manifest(path: str | Path, variables: dict[str, str] | None = None) -> 
         raise ManifestError(f"{path}: modes must be a subset of [M, S, U]")
 
     extra = data.get("rvmodel_extra")
+    timeout_seconds = _int(data.get("timeout_seconds", 3600), "timeout_seconds")
+    if timeout_seconds <= 0:
+        raise ManifestError(f"{path}: timeout_seconds must be greater than 0")
     return Manifest(
         path=path,
         name=data["name"],
@@ -316,6 +320,7 @@ def load_manifest(path: str | Path, variables: dict[str, str] | None = None) -> 
         macros={str(k): str(v) for k, v in (data.get("macros") or {}).items()},
         rvmodel_extra=_resolve(base, extra) if extra else None,
         timeout_cycles=_int(data.get("timeout_cycles", 2_000_000), "timeout_cycles"),
+        timeout_seconds=timeout_seconds,
         access_faults=faults,
         timer_divider=max(1, _int(data.get("timer_divider", 16), "timer_divider")),
         include_priv_tests=bool(data.get("include_priv_tests", True)),

@@ -21,7 +21,7 @@ rtl:
   addr_width: 32              # AW
   data_width: 32              # DW: 32 or 64
   id_width: 4                 # IDW (axi4)
-  axi_atomics: false          # axi4: wrapper has awlock/awatop/arlock
+  axi_atomics: false          # axi4: wrapper has aw_lock/aw_atop/ar_lock
   filelists: [${CPU_DIR}/rtl.f]   # .f files: +incdir+, +define+, -f/-F nesting
   files: [mycpu_rvbench.sv]       # extra files, globs allowed
   include_dirs: []
@@ -37,6 +37,7 @@ memory:
 access_faults: [load, store]  # kinds of bus error the core turns into access faults
 timer_divider: 16             # clocks per mtime tick
 timeout_cycles: 2000000       # per test
+timeout_seconds: 3600         # real time per test, stops a hung simulation
 include_priv_tests: true
 exclude: [Sv_Zicbom_sv39]     # ACT4 suites/test groups to always skip
 

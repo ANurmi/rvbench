@@ -51,11 +51,13 @@ Flow (`cli.py` `Session`):
 5. `simbuild.py` builds `src/rvbench/hw/*.sv` + DUT + `src/rvbench/sim/*.cpp` with Verilator,
    cached by a hash of all inputs.
 6. `runner.py` runs ELFs in parallel; pass needs halt code 1 and no `RVCP-SUMMARY: TEST FAILED`.
+   Two limits per test: cycles (in the simulator) and wall clock (runner: SIGTERM, then SIGKILL).
    Output per test is capped (head+tail): a trapping DUT can print gigabytes.
 
 Testbench: `src/rvbench/hw/rvbench_tb.sv` picks the bus by define (`RVBENCH_BUS_OBI/AXI4LITE/AXI4`);
 the wrapper has a read-only `instr_*` and a `data_*` interface (only `data_*` with
-`rtl.instr_port: false`), each with its own slave; port names are the protocol's signal names.
+`rtl.instr_port: false`), each with its own slave; port names are the protocol's signal names,
+with an underscore after the AXI channel (`data_ar_valid_o`).
 Slaves call DPI functions in `src/rvbench/sim/rvbench_mem.cpp` (sparse 4 KiB-page memory,
 CLINT, host block, bus errors outside RAM/IO, AXI atomics and the reservation).
 

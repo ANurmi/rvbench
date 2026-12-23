@@ -42,9 +42,18 @@ def _selection(p: argparse.ArgumentParser) -> None:
                    help="delete ACT4's intermediate build files after building (saves disk, loses the cache)")
 
 
+def _seconds(text: str) -> int:
+    value = int(text)
+    if value <= 0:
+        raise argparse.ArgumentTypeError("must be greater than 0")
+    return value
+
+
 def _sim_opts(p: argparse.ArgumentParser) -> None:
     p.add_argument("--waves", action="store_true", help="build with FST tracing and dump waves per test")
     p.add_argument("--timeout", type=int, help="cycle limit per test (default: manifest timeout_cycles)")
+    p.add_argument("--wall-timeout", type=_seconds, metavar="SECONDS",
+                   help="real-time limit per test, stops a hung simulation (default: manifest timeout_seconds)")
     p.add_argument("--stall", type=int, default=0, help="percent of cycles the bus slaves stall (0-100)")
 
 
@@ -158,6 +167,7 @@ def main(argv: list[str] | None = None) -> int:
             print(s.simulator(args.waves))
             return 0
         timeout = args.timeout or s.man.timeout_cycles
+        wall_timeout = args.wall_timeout or s.man.timeout_seconds
         if args.cmd == "sim":
             exe = s.simulator(args.waves)
             out = s.workdir / s.man.name / "sim-runs"
@@ -165,8 +175,8 @@ def main(argv: list[str] | None = None) -> int:
             for elf in args.elfs:
                 elf = elf.resolve()
                 results.append(runner.run_one(exe, elf, elf.parent, out / "logs", timeout_cycles=timeout,
-                                              platform=runner.platform_args(s.man), stall=args.stall,
-                                              trace_dir=out / "waves" if args.waves else None))
+                                              timeout_seconds=wall_timeout, platform=runner.platform_args(s.man),
+                                              stall=args.stall, trace_dir=out / "waves" if args.waves else None))
                 r = results[-1]
                 info(f"{r.status:7} {elf}  log: {r.log}" + (f"  waves: {out / 'waves' / (r.name + '.fst')}"
                                                              if args.waves else ""))
@@ -176,7 +186,8 @@ def main(argv: list[str] | None = None) -> int:
         exe = s.simulator(args.waves)
         out = s.results_dir
         results = runner.run_all(exe, elf_dir, out, jobs=s.jobs, timeout_cycles=timeout,
-                                 platform=runner.platform_args(s.man), stall=args.stall, waves=args.waves)
+                                 timeout_seconds=wall_timeout, platform=runner.platform_args(s.man),
+                                 stall=args.stall, waves=args.waves)
         return _report(results, out)
     except (ManifestError, IsaError, tools.ToolError, act4.Act4Error, simbuild.SimBuildError,
             FileNotFoundError) as e:

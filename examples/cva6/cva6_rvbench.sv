@@ -13,38 +13,38 @@ module cva6_rvbench (
   input  logic [31:0]  irq_i,
 
   // Data interface (AXI4 + AXI5 atomics), also used for instruction fetch
-  output logic         data_awvalid_o,
-  input  logic         data_awready_i,
-  output logic [4:0]   data_awid_o,
-  output logic [63:0]  data_awaddr_o,
-  output logic [7:0]   data_awlen_o,
-  output logic [2:0]   data_awsize_o,
-  output logic [1:0]   data_awburst_o,
-  output logic         data_awlock_o,
-  output logic [5:0]   data_awatop_o,
-  output logic         data_wvalid_o,
-  input  logic         data_wready_i,
-  output logic [63:0]  data_wdata_o,
-  output logic [7:0]   data_wstrb_o,
-  output logic         data_wlast_o,
-  input  logic         data_bvalid_i,
-  output logic         data_bready_o,
-  input  logic [4:0]   data_bid_i,
-  input  logic [1:0]   data_bresp_i,
-  output logic         data_arvalid_o,
-  input  logic         data_arready_i,
-  output logic [4:0]   data_arid_o,
-  output logic [63:0]  data_araddr_o,
-  output logic [7:0]   data_arlen_o,
-  output logic [2:0]   data_arsize_o,
-  output logic [1:0]   data_arburst_o,
-  output logic         data_arlock_o,
-  input  logic         data_rvalid_i,
-  output logic         data_rready_o,
-  input  logic [4:0]   data_rid_i,
-  input  logic [63:0]  data_rdata_i,
-  input  logic [1:0]   data_rresp_i,
-  input  logic         data_rlast_i
+  output logic         data_aw_valid_o,
+  input  logic         data_aw_ready_i,
+  output logic [4:0]   data_aw_id_o,
+  output logic [63:0]  data_aw_addr_o,
+  output logic [7:0]   data_aw_len_o,
+  output logic [2:0]   data_aw_size_o,
+  output logic [1:0]   data_aw_burst_o,
+  output logic         data_aw_lock_o,
+  output logic [5:0]   data_aw_atop_o,
+  output logic         data_w_valid_o,
+  input  logic         data_w_ready_i,
+  output logic [63:0]  data_w_data_o,
+  output logic [7:0]   data_w_strb_o,
+  output logic         data_w_last_o,
+  input  logic         data_b_valid_i,
+  output logic         data_b_ready_o,
+  input  logic [4:0]   data_b_id_i,
+  input  logic [1:0]   data_b_resp_i,
+  output logic         data_ar_valid_o,
+  input  logic         data_ar_ready_i,
+  output logic [4:0]   data_ar_id_o,
+  output logic [63:0]  data_ar_addr_o,
+  output logic [7:0]   data_ar_len_o,
+  output logic [2:0]   data_ar_size_o,
+  output logic [1:0]   data_ar_burst_o,
+  output logic         data_ar_lock_o,
+  input  logic         data_r_valid_i,
+  output logic         data_r_ready_o,
+  input  logic [4:0]   data_r_id_i,
+  input  logic [63:0]  data_r_data_i,
+  input  logic [1:0]   data_r_resp_i,
+  input  logic         data_r_last_i
 );
   localparam config_pkg::cva6_cfg_t CVA6Cfg = build_config_pkg::build_config(cva6_config_pkg::cva6_cfg);
   localparam type axi_ar_chan_t = `AXI_AR_CHAN_T(CVA6Cfg);
@@ -94,40 +94,40 @@ module cva6_rvbench (
     .dcls_alarm_o ()
   );
 
-  assign data_awvalid_o = req.aw_valid;
-  assign data_awid_o    = req.aw.id;
-  assign data_awaddr_o  = 64'(req.aw.addr);
-  assign data_awlen_o   = req.aw.len;
-  assign data_awsize_o  = req.aw.size;
-  assign data_awburst_o = req.aw.burst;
-  assign data_awlock_o  = req.aw.lock;
-  assign data_awatop_o  = req.aw.atop;
-  assign data_wvalid_o  = req.w_valid;
-  assign data_wdata_o   = req.w.data;
-  assign data_wstrb_o   = req.w.strb;
-  assign data_wlast_o   = req.w.last;
-  assign data_bready_o  = req.b_ready;
-  assign data_arvalid_o = req.ar_valid;
-  assign data_arid_o    = req.ar.id;
-  assign data_araddr_o  = 64'(req.ar.addr);
-  assign data_arlen_o   = req.ar.len;
-  assign data_arsize_o  = req.ar.size;
-  assign data_arburst_o = req.ar.burst;
-  assign data_arlock_o  = req.ar.lock;
-  assign data_rready_o  = req.r_ready;
+  assign data_aw_valid_o = req.aw_valid;
+  assign data_aw_id_o    = req.aw.id;
+  assign data_aw_addr_o  = 64'(req.aw.addr);
+  assign data_aw_len_o   = req.aw.len;
+  assign data_aw_size_o  = req.aw.size;
+  assign data_aw_burst_o = req.aw.burst;
+  assign data_aw_lock_o  = req.aw.lock;
+  assign data_aw_atop_o  = req.aw.atop;
+  assign data_w_valid_o  = req.w_valid;
+  assign data_w_data_o   = req.w.data;
+  assign data_w_strb_o   = req.w.strb;
+  assign data_w_last_o   = req.w.last;
+  assign data_b_ready_o  = req.b_ready;
+  assign data_ar_valid_o = req.ar_valid;
+  assign data_ar_id_o    = req.ar.id;
+  assign data_ar_addr_o  = 64'(req.ar.addr);
+  assign data_ar_len_o   = req.ar.len;
+  assign data_ar_size_o  = req.ar.size;
+  assign data_ar_burst_o = req.ar.burst;
+  assign data_ar_lock_o  = req.ar.lock;
+  assign data_r_ready_o  = req.r_ready;
 
   always_comb begin
     resp          = '0;
-    resp.aw_ready = data_awready_i;
-    resp.w_ready  = data_wready_i;
-    resp.ar_ready = data_arready_i;
-    resp.b_valid  = data_bvalid_i;
-    resp.b.id     = data_bid_i;
-    resp.b.resp   = data_bresp_i;
-    resp.r_valid  = data_rvalid_i;
-    resp.r.id     = data_rid_i;
-    resp.r.data   = data_rdata_i;
-    resp.r.resp   = data_rresp_i;
-    resp.r.last   = data_rlast_i;
+    resp.aw_ready = data_aw_ready_i;
+    resp.w_ready  = data_w_ready_i;
+    resp.ar_ready = data_ar_ready_i;
+    resp.b_valid  = data_b_valid_i;
+    resp.b.id     = data_b_id_i;
+    resp.b.resp   = data_b_resp_i;
+    resp.r_valid  = data_r_valid_i;
+    resp.r.id     = data_r_id_i;
+    resp.r.data   = data_r_data_i;
+    resp.r.resp   = data_r_resp_i;
+    resp.r.last   = data_r_last_i;
   end
 endmodule

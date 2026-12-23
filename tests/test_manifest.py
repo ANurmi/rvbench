@@ -85,3 +85,14 @@ def test_filelist_cycle(tmp_path: Path):
     write(tmp_path / "b.f", "-f a.f\n")
     with pytest.raises(ManifestError, match="includes itself"):
         parse_filelist(tmp_path / "a.f", {})
+
+
+def test_timeout_seconds(dut: Path):
+    defines = {"CORE_DIR": str(dut.parents[2] / "elsewhere" / "core")}
+    assert load_manifest(dut, defines).timeout_seconds == 3600
+    text = dut.read_text()
+    dut.write_text(text + "\ntimeout_seconds: 60\n")
+    assert load_manifest(dut, defines).timeout_seconds == 60
+    dut.write_text(text + "\ntimeout_seconds: 0\n")
+    with pytest.raises(ManifestError, match="timeout_seconds"):
+        load_manifest(dut, defines)

@@ -26,7 +26,8 @@ Also needed: `uv`, `git`, `make`, and a C++ compiler for Verilator. The first ru
 fetches the pinned ACT4 revision, creates its Python environment and generates the
 test sources that ACT4 does not ship, all into `~/.cache/rvbench`
 (`RVBENCH_CACHE_DIR` to change), once per ACT4 revision. `RVBENCH_ACT4_DIR` points
-rvbench at an existing riscv-arch-test checkout instead.
+rvbench at an existing riscv-arch-test checkout instead. ACT4's environment uses Python 3.14
+unless `UV_PYTHON` selects another version.
 
 ## Using it from a CPU project
 
@@ -46,7 +47,14 @@ rvbench config|elfs|build --dut ...                       # individual steps
 Results go to `./rvbench-work/<name>/<isa>/results/<selection>/`: `summary.txt`,
 `junit.xml` and one log per test. The exit status is 0 only if every test passed.
 Useful options: `-j N`, `--stall PCT` (random bus back-pressure), `--timeout CYCLES`,
+`--wall-timeout SECONDS` (stops a simulation that hangs; default 3600), `--waves`,
 `--debug` (ACT4 objdumps and Sail traces), `--clean-intermediates`, `--workdir DIR`.
+
+A test that reaches either limit is reported as `TIMEOUT` and the other tests go on.
+Waveforms are only written with `--waves` (`run` or `sim`), as one FST file per test:
+`waves/` next to `summary.txt`, or `<name>/sim-runs/waves/` in the workdir for `sim`. A test
+stopped by a timeout still leaves a readable file. Tracing uses a separate, slower
+simulator build, and the files can be large, so combine it with `--tests`.
 
 ## How it works
 

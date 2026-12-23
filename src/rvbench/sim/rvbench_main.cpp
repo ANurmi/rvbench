@@ -5,13 +5,22 @@
 //               [--ram-base ADDR] [--ram-size BYTES] [--stall PERCENT] [--mtime-div N]
 //               [--trace-bus] [--quiet] [+verilator+seed+N ...]
 //
+// SIGTERM stops the simulation as a timeout and closes the waveform file, even if the model hangs.
+//
 // Exit status: 0 pass, 1 fail (HALT with fail code), 2 timeout, 3 setup error.
+#include <atomic>
+#include <chrono>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <mutex>
 #include <stdexcept>
 #include <string>
+#include <thread>
+
+#include <unistd.h>
 
 #include "Vrvbench_tb.h"
 #include "rvbench_elf.h"
@@ -70,6 +79,11 @@ Options parse(int argc, char** argv) {
 
 int main(int argc, char** argv) {
   Options opt = parse(argc, argv);
+  // Handled by the watchdog thread below; blocked before any thread exists so that all inherit it.
+  sigset_t term;
+  sigemptyset(&term);
+  sigaddset(&term, SIGTERM);
+  pthread_sigmask(SIG_BLOCK, &term, nullptr);
   auto ctx = std::make_unique<VerilatedContext>();
   ctx->commandArgs(argc, argv);
   auto& plat = rvbench::platform();
@@ -100,11 +114,32 @@ int main(int argc, char** argv) {
   if (!opt.trace.empty()) std::fprintf(stderr, "rvbench: built without tracing; rebuild with --waves\n");
 #endif
 
+  // On SIGTERM ask the main loop to stop. If it does not within 2 s the model hangs inside eval():
+  // close the waveform from here and exit. trace_mutex keeps the main thread off the trace file.
+  static std::atomic<bool> stop{false};
+  static std::mutex trace_mutex;
+  std::thread([&] {
+    int sig;
+    sigwait(&term, &sig);
+    stop = true;
+    std::this_thread::sleep_for(std::chrono::seconds(2));
+    trace_mutex.lock();  // never released
+#if VM_TRACE_FST
+    if (tfp && tfp->isOpen()) tfp->close();
+#endif
+    std::fprintf(stderr, "rvbench: stopped by SIGTERM, the model hangs within one clock edge\n");
+    std::fflush(stdout);
+    _exit(2);
+  }).detach();
+
   auto step = [&](int clk) {
     top->clk_i = clk;
     top->eval();
 #if VM_TRACE_FST
-    if (tfp) tfp->dump(ctx->time());
+    if (tfp) {
+      std::lock_guard<std::mutex> lock(trace_mutex);
+      tfp->dump(ctx->time());
+    }
 #endif
     ctx->timeInc(1);
   };
@@ -123,7 +158,7 @@ int main(int argc, char** argv) {
 
   uint64_t cycle = 0;
   int drain = -1;  // cycles to run after HALT so pending bus writes and console output settle
-  while (!ctx->gotFinish() && cycle < opt.timeout) {
+  while (!ctx->gotFinish() && cycle < opt.timeout && !stop) {
     step(0);
     step(1);
     if (++cycle % opt.mtime_div == 0) plat.tick();
@@ -133,6 +168,7 @@ int main(int argc, char** argv) {
     }
   }
   top->final();
+  trace_mutex.lock();  // never released: from here on the watchdog must not interfere
 #if VM_TRACE_FST
   if (tfp) tfp->close();
 #endif

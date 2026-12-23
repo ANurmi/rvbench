@@ -21,6 +21,10 @@ from .log import info
 
 SHIM = Path(__file__).resolve().parent / "act4_shim.py"
 
+# ACT4's .python-version asks for 3.15, but its locked pyjson5 has no 3.15 wheel and would be
+# compiled from source. UV_PYTHON in the environment takes precedence over this default.
+DEFAULT_PYTHON = "3.14"
+
 
 class Act4Error(RuntimeError):
     pass
@@ -29,7 +33,8 @@ class Act4Error(RuntimeError):
 def _uv_run(args: list[str], *, capture: bool = False) -> subprocess.CompletedProcess[str]:
     act4 = paths.act4_dir()
     cmd = [tools.uv(), "run", "--quiet", "--frozen", "--project", str(act4), *args]
-    return subprocess.run(cmd, cwd=act4, text=True, capture_output=capture, check=False)
+    env = {**os.environ, "UV_PYTHON": os.environ.get("UV_PYTHON") or DEFAULT_PYTHON}
+    return subprocess.run(cmd, cwd=act4, env=env, text=True, capture_output=capture, check=False)
 
 
 def prune_udb(udb_yaml: Path) -> list[str]:

@@ -6,7 +6,7 @@
 //   RVBENCH_BUS_OBI | RVBENCH_BUS_AXI4LITE | RVBENCH_BUS_AXI4
 //   RVBENCH_INSTR_PORT the wrapper has an instruction interface (instr_*) besides data_*
 //   RVBENCH_AW, RVBENCH_DW, RVBENCH_IDW, RVBENCH_BOOT_ADDR
-//   RVBENCH_AXI_ATOMICS  (AXI4 only) the data interface also has data_awlock_o, data_awatop_o, data_arlock_o
+//   RVBENCH_AXI_ATOMICS  (AXI4 only) the data interface also has data_aw_lock_o, data_aw_atop_o, data_ar_lock_o
 //
 // The port contract of the wrapper is documented in docs/dut-interface.md: a read-only
 // instruction interface instr_* and a read/write data interface data_*, each with its own slave.
@@ -94,39 +94,39 @@ module rvbench_tb import rvbench_dpi_pkg::*; (
 
 `elsif RVBENCH_BUS_AXI4LITE
   // ------------------------------------------------------------------ AXI4-Lite
-  logic          instr_arvalid, instr_arready, instr_rvalid, instr_rready;
-  logic [AW-1:0] instr_araddr;
-  logic [2:0]    instr_arprot;
-  logic [DW-1:0] instr_rdata;
-  logic [1:0]    instr_rresp;
+  logic          instr_ar_valid, instr_ar_ready, instr_r_valid, instr_r_ready;
+  logic [AW-1:0] instr_ar_addr;
+  logic [2:0]    instr_ar_prot;
+  logic [DW-1:0] instr_r_data;
+  logic [1:0]    instr_r_resp;
 
-  logic          data_awvalid, data_awready, data_wvalid, data_wready, data_bvalid, data_bready;
-  logic          data_arvalid, data_arready, data_rvalid, data_rready;
-  logic [AW-1:0] data_awaddr, data_araddr;
-  logic [2:0]    data_awprot, data_arprot;
-  logic [DW-1:0] data_wdata, data_rdata;
-  logic [SW-1:0] data_wstrb;
-  logic [1:0]    data_bresp, data_rresp;
+  logic          data_aw_valid, data_aw_ready, data_w_valid, data_w_ready, data_b_valid, data_b_ready;
+  logic          data_ar_valid, data_ar_ready, data_r_valid, data_r_ready;
+  logic [AW-1:0] data_aw_addr, data_ar_addr;
+  logic [2:0]    data_aw_prot, data_ar_prot;
+  logic [DW-1:0] data_w_data, data_r_data;
+  logic [SW-1:0] data_w_strb;
+  logic [1:0]    data_b_resp, data_r_resp;
 
   `RVBENCH_DUT u_dut (
     .clk_i, .rst_ni,
     .boot_addr_i   (boot_addr),
     .irq_i         (irq),
 `ifdef RVBENCH_INSTR_PORT
-    .instr_arvalid_o(instr_arvalid), .instr_arready_i(instr_arready),
-    .instr_araddr_o (instr_araddr),  .instr_arprot_o (instr_arprot),
-    .instr_rvalid_i (instr_rvalid),  .instr_rready_o (instr_rready),
-    .instr_rdata_i  (instr_rdata),   .instr_rresp_i  (instr_rresp),
+    .instr_ar_valid_o(instr_ar_valid), .instr_ar_ready_i(instr_ar_ready),
+    .instr_ar_addr_o (instr_ar_addr),  .instr_ar_prot_o (instr_ar_prot),
+    .instr_r_valid_i (instr_r_valid),  .instr_r_ready_o (instr_r_ready),
+    .instr_r_data_i  (instr_r_data),   .instr_r_resp_i  (instr_r_resp),
 `endif
-    .data_awvalid_o(data_awvalid), .data_awready_i(data_awready),
-    .data_awaddr_o (data_awaddr),  .data_awprot_o (data_awprot),
-    .data_wvalid_o (data_wvalid),  .data_wready_i (data_wready),
-    .data_wdata_o  (data_wdata),   .data_wstrb_o  (data_wstrb),
-    .data_bvalid_i (data_bvalid),  .data_bready_o (data_bready),  .data_bresp_i(data_bresp),
-    .data_arvalid_o(data_arvalid), .data_arready_i(data_arready),
-    .data_araddr_o (data_araddr),  .data_arprot_o (data_arprot),
-    .data_rvalid_i (data_rvalid),  .data_rready_o (data_rready),
-    .data_rdata_i  (data_rdata),   .data_rresp_i  (data_rresp)
+    .data_aw_valid_o(data_aw_valid), .data_aw_ready_i(data_aw_ready),
+    .data_aw_addr_o (data_aw_addr),  .data_aw_prot_o (data_aw_prot),
+    .data_w_valid_o (data_w_valid),  .data_w_ready_i (data_w_ready),
+    .data_w_data_o  (data_w_data),   .data_w_strb_o  (data_w_strb),
+    .data_b_valid_i (data_b_valid),  .data_b_ready_o (data_b_ready),  .data_b_resp_i(data_b_resp),
+    .data_ar_valid_o(data_ar_valid), .data_ar_ready_i(data_ar_ready),
+    .data_ar_addr_o (data_ar_addr),  .data_ar_prot_o (data_ar_prot),
+    .data_r_valid_i (data_r_valid),  .data_r_ready_o (data_r_ready),
+    .data_r_data_i  (data_r_data),   .data_r_resp_i  (data_r_resp)
   );
 
 `ifdef RVBENCH_INSTR_PORT
@@ -135,45 +135,45 @@ module rvbench_tb import rvbench_dpi_pkg::*; (
     .awvalid_i(1'b0), .awready_o(), .awaddr_i('0), .awprot_i('0),
     .wvalid_i (1'b0), .wready_o (), .wdata_i ('0), .wstrb_i ('0),
     .bvalid_o (),     .bready_i (1'b1), .bresp_o(),
-    .arvalid_i(instr_arvalid), .arready_o(instr_arready), .araddr_i(instr_araddr), .arprot_i(instr_arprot),
-    .rvalid_o (instr_rvalid),  .rready_i (instr_rready),  .rdata_o (instr_rdata),  .rresp_o (instr_rresp)
+    .arvalid_i(instr_ar_valid), .arready_o(instr_ar_ready), .araddr_i(instr_ar_addr), .arprot_i(instr_ar_prot),
+    .rvalid_o (instr_r_valid),  .rready_i (instr_r_ready),  .rdata_o (instr_r_data),  .rresp_o (instr_r_resp)
   );
 `endif
 
   rvbench_axi4lite_slave #(.AW(AW), .DW(DW)) u_data_slave (
     .clk_i, .rst_ni,
-    .awvalid_i(data_awvalid), .awready_o(data_awready), .awaddr_i(data_awaddr), .awprot_i(data_awprot),
-    .wvalid_i (data_wvalid),  .wready_o (data_wready),  .wdata_i (data_wdata),  .wstrb_i (data_wstrb),
-    .bvalid_o (data_bvalid),  .bready_i (data_bready),  .bresp_o (data_bresp),
-    .arvalid_i(data_arvalid), .arready_o(data_arready), .araddr_i(data_araddr), .arprot_i(data_arprot),
-    .rvalid_o (data_rvalid),  .rready_i (data_rready),  .rdata_o (data_rdata),  .rresp_o (data_rresp)
+    .awvalid_i(data_aw_valid), .awready_o(data_aw_ready), .awaddr_i(data_aw_addr), .awprot_i(data_aw_prot),
+    .wvalid_i (data_w_valid),  .wready_o (data_w_ready),  .wdata_i (data_w_data),  .wstrb_i (data_w_strb),
+    .bvalid_o (data_b_valid),  .bready_i (data_b_ready),  .bresp_o (data_b_resp),
+    .arvalid_i(data_ar_valid), .arready_o(data_ar_ready), .araddr_i(data_ar_addr), .arprot_i(data_ar_prot),
+    .rvalid_o (data_r_valid),  .rready_i (data_r_ready),  .rdata_o (data_r_data),  .rresp_o (data_r_resp)
   );
 
 `elsif RVBENCH_BUS_AXI4
   // ----------------------------------------------------------------------- AXI4
-  logic           instr_arvalid, instr_arready, instr_rvalid, instr_rready, instr_rlast;
-  logic [IDW-1:0] instr_arid, instr_rid;
-  logic [AW-1:0]  instr_araddr;
-  logic [7:0]     instr_arlen;
-  logic [2:0]     instr_arsize;
-  logic [1:0]     instr_arburst, instr_rresp;
-  logic [DW-1:0]  instr_rdata;
+  logic           instr_ar_valid, instr_ar_ready, instr_r_valid, instr_r_ready, instr_r_last;
+  logic [IDW-1:0] instr_ar_id, instr_r_id;
+  logic [AW-1:0]  instr_ar_addr;
+  logic [7:0]     instr_ar_len;
+  logic [2:0]     instr_ar_size;
+  logic [1:0]     instr_ar_burst, instr_r_resp;
+  logic [DW-1:0]  instr_r_data;
 
-  logic           data_awvalid, data_awready, data_wvalid, data_wready, data_wlast, data_bvalid, data_bready;
-  logic           data_arvalid, data_arready, data_rvalid, data_rready, data_rlast;
-  logic [IDW-1:0] data_awid, data_bid, data_arid, data_rid;
-  logic [AW-1:0]  data_awaddr, data_araddr;
-  logic [7:0]     data_awlen, data_arlen;
-  logic [2:0]     data_awsize, data_arsize;
-  logic [1:0]     data_awburst, data_arburst, data_bresp, data_rresp;
-  logic [DW-1:0]  data_wdata, data_rdata;
-  logic [SW-1:0]  data_wstrb;
-  logic           data_awlock, data_arlock;
-  logic [5:0]     data_awatop;
+  logic           data_aw_valid, data_aw_ready, data_w_valid, data_w_ready, data_w_last, data_b_valid, data_b_ready;
+  logic           data_ar_valid, data_ar_ready, data_r_valid, data_r_ready, data_r_last;
+  logic [IDW-1:0] data_aw_id, data_b_id, data_ar_id, data_r_id;
+  logic [AW-1:0]  data_aw_addr, data_ar_addr;
+  logic [7:0]     data_aw_len, data_ar_len;
+  logic [2:0]     data_aw_size, data_ar_size;
+  logic [1:0]     data_aw_burst, data_ar_burst, data_b_resp, data_r_resp;
+  logic [DW-1:0]  data_w_data, data_r_data;
+  logic [SW-1:0]  data_w_strb;
+  logic           data_aw_lock, data_ar_lock;
+  logic [5:0]     data_aw_atop;
 `ifndef RVBENCH_AXI_ATOMICS
-  assign data_awlock = 1'b0;
-  assign data_arlock = 1'b0;
-  assign data_awatop = '0;
+  assign data_aw_lock = 1'b0;
+  assign data_ar_lock = 1'b0;
+  assign data_aw_atop = '0;
 `endif
 
   `RVBENCH_DUT u_dut (
@@ -181,26 +181,26 @@ module rvbench_tb import rvbench_dpi_pkg::*; (
     .boot_addr_i   (boot_addr),
     .irq_i         (irq),
 `ifdef RVBENCH_INSTR_PORT
-    .instr_arvalid_o(instr_arvalid), .instr_arready_i(instr_arready), .instr_arid_o(instr_arid),
-    .instr_araddr_o (instr_araddr),  .instr_arlen_o  (instr_arlen),   .instr_arsize_o(instr_arsize),
-    .instr_arburst_o(instr_arburst),
-    .instr_rvalid_i (instr_rvalid),  .instr_rready_o (instr_rready),  .instr_rid_i(instr_rid),
-    .instr_rdata_i  (instr_rdata),   .instr_rresp_i  (instr_rresp),   .instr_rlast_i(instr_rlast),
+    .instr_ar_valid_o(instr_ar_valid), .instr_ar_ready_i(instr_ar_ready), .instr_ar_id_o(instr_ar_id),
+    .instr_ar_addr_o (instr_ar_addr),  .instr_ar_len_o  (instr_ar_len),   .instr_ar_size_o(instr_ar_size),
+    .instr_ar_burst_o(instr_ar_burst),
+    .instr_r_valid_i (instr_r_valid),  .instr_r_ready_o (instr_r_ready),  .instr_r_id_i(instr_r_id),
+    .instr_r_data_i  (instr_r_data),   .instr_r_resp_i  (instr_r_resp),   .instr_r_last_i(instr_r_last),
 `endif
-    .data_awvalid_o(data_awvalid), .data_awready_i(data_awready), .data_awid_o(data_awid),
-    .data_awaddr_o (data_awaddr),  .data_awlen_o  (data_awlen),   .data_awsize_o(data_awsize),
-    .data_awburst_o(data_awburst),
-    .data_wvalid_o (data_wvalid),  .data_wready_i (data_wready),  .data_wdata_o(data_wdata),
-    .data_wstrb_o  (data_wstrb),   .data_wlast_o  (data_wlast),
-    .data_bvalid_i (data_bvalid),  .data_bready_o (data_bready),  .data_bid_i(data_bid), .data_bresp_i(data_bresp),
-    .data_arvalid_o(data_arvalid), .data_arready_i(data_arready), .data_arid_o(data_arid),
-    .data_araddr_o (data_araddr),  .data_arlen_o  (data_arlen),   .data_arsize_o(data_arsize),
-    .data_arburst_o(data_arburst),
+    .data_aw_valid_o(data_aw_valid), .data_aw_ready_i(data_aw_ready), .data_aw_id_o(data_aw_id),
+    .data_aw_addr_o (data_aw_addr),  .data_aw_len_o  (data_aw_len),   .data_aw_size_o(data_aw_size),
+    .data_aw_burst_o(data_aw_burst),
+    .data_w_valid_o (data_w_valid),  .data_w_ready_i (data_w_ready),  .data_w_data_o(data_w_data),
+    .data_w_strb_o  (data_w_strb),   .data_w_last_o  (data_w_last),
+    .data_b_valid_i (data_b_valid),  .data_b_ready_o (data_b_ready),  .data_b_id_i(data_b_id), .data_b_resp_i(data_b_resp),
+    .data_ar_valid_o(data_ar_valid), .data_ar_ready_i(data_ar_ready), .data_ar_id_o(data_ar_id),
+    .data_ar_addr_o (data_ar_addr),  .data_ar_len_o  (data_ar_len),   .data_ar_size_o(data_ar_size),
+    .data_ar_burst_o(data_ar_burst),
 `ifdef RVBENCH_AXI_ATOMICS
-    .data_awlock_o (data_awlock),  .data_awatop_o (data_awatop),  .data_arlock_o(data_arlock),
+    .data_aw_lock_o (data_aw_lock),  .data_aw_atop_o (data_aw_atop),  .data_ar_lock_o(data_ar_lock),
 `endif
-    .data_rvalid_i (data_rvalid),  .data_rready_o (data_rready),  .data_rid_i(data_rid),
-    .data_rdata_i  (data_rdata),   .data_rresp_i  (data_rresp),   .data_rlast_i(data_rlast)
+    .data_r_valid_i (data_r_valid),  .data_r_ready_o (data_r_ready),  .data_r_id_i(data_r_id),
+    .data_r_data_i  (data_r_data),   .data_r_resp_i  (data_r_resp),   .data_r_last_i(data_r_last)
   );
 
 `ifdef RVBENCH_INSTR_PORT
@@ -210,27 +210,27 @@ module rvbench_tb import rvbench_dpi_pkg::*; (
     .awlock_i (1'b0), .awatop_i('0),
     .wvalid_i (1'b0), .wready_o (), .wdata_i('0), .wstrb_i('0), .wlast_i(1'b0),
     .bvalid_o (),     .bready_i (1'b1), .bid_o(), .bresp_o(),
-    .arvalid_i(instr_arvalid), .arready_o(instr_arready), .arid_i(instr_arid), .araddr_i(instr_araddr),
-    .arlen_i  (instr_arlen),   .arsize_i (instr_arsize),  .arburst_i(instr_arburst),
+    .arvalid_i(instr_ar_valid), .arready_o(instr_ar_ready), .arid_i(instr_ar_id), .araddr_i(instr_ar_addr),
+    .arlen_i  (instr_ar_len),   .arsize_i (instr_ar_size),  .arburst_i(instr_ar_burst),
     .arlock_i (1'b0),
-    .rvalid_o (instr_rvalid),  .rready_i (instr_rready),  .rid_o(instr_rid), .rdata_o(instr_rdata),
-    .rresp_o  (instr_rresp),   .rlast_o  (instr_rlast)
+    .rvalid_o (instr_r_valid),  .rready_i (instr_r_ready),  .rid_o(instr_r_id), .rdata_o(instr_r_data),
+    .rresp_o  (instr_r_resp),   .rlast_o  (instr_r_last)
   );
 `endif
 
   rvbench_axi4_slave #(.AW(AW), .DW(DW), .IDW(IDW)) u_data_slave (
     .clk_i, .rst_ni,
-    .awvalid_i(data_awvalid), .awready_o(data_awready), .awid_i(data_awid), .awaddr_i(data_awaddr),
-    .awlen_i  (data_awlen),   .awsize_i (data_awsize),  .awburst_i(data_awburst),
-    .awlock_i (data_awlock),  .awatop_i (data_awatop),
-    .wvalid_i (data_wvalid),  .wready_o (data_wready),  .wdata_i(data_wdata), .wstrb_i(data_wstrb),
-    .wlast_i  (data_wlast),
-    .bvalid_o (data_bvalid),  .bready_i (data_bready),  .bid_o(data_bid), .bresp_o(data_bresp),
-    .arvalid_i(data_arvalid), .arready_o(data_arready), .arid_i(data_arid), .araddr_i(data_araddr),
-    .arlen_i  (data_arlen),   .arsize_i (data_arsize),  .arburst_i(data_arburst),
-    .arlock_i (data_arlock),
-    .rvalid_o (data_rvalid),  .rready_i (data_rready),  .rid_o(data_rid), .rdata_o(data_rdata),
-    .rresp_o  (data_rresp),   .rlast_o  (data_rlast)
+    .awvalid_i(data_aw_valid), .awready_o(data_aw_ready), .awid_i(data_aw_id), .awaddr_i(data_aw_addr),
+    .awlen_i  (data_aw_len),   .awsize_i (data_aw_size),  .awburst_i(data_aw_burst),
+    .awlock_i (data_aw_lock),  .awatop_i (data_aw_atop),
+    .wvalid_i (data_w_valid),  .wready_o (data_w_ready),  .wdata_i(data_w_data), .wstrb_i(data_w_strb),
+    .wlast_i  (data_w_last),
+    .bvalid_o (data_b_valid),  .bready_i (data_b_ready),  .bid_o(data_b_id), .bresp_o(data_b_resp),
+    .arvalid_i(data_ar_valid), .arready_o(data_ar_ready), .arid_i(data_ar_id), .araddr_i(data_ar_addr),
+    .arlen_i  (data_ar_len),   .arsize_i (data_ar_size),  .arburst_i(data_ar_burst),
+    .arlock_i (data_ar_lock),
+    .rvalid_o (data_r_valid),  .rready_i (data_r_ready),  .rid_o(data_r_id), .rdata_o(data_r_data),
+    .rresp_o  (data_r_resp),   .rlast_o  (data_r_last)
   );
 
 `else

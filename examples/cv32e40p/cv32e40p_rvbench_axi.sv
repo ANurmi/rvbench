@@ -11,35 +11,35 @@ module cv32e40p_rvbench_axil (
   input  logic [31:0] irq_i,
 
   // Instruction interface (AXI4-Lite, read-only)
-  output logic        instr_arvalid_o,
-  input  logic        instr_arready_i,
-  output logic [31:0] instr_araddr_o,
-  output logic [2:0]  instr_arprot_o,
-  input  logic        instr_rvalid_i,
-  output logic        instr_rready_o,
-  input  logic [31:0] instr_rdata_i,
-  input  logic [1:0]  instr_rresp_i,
+  output logic        instr_ar_valid_o,
+  input  logic        instr_ar_ready_i,
+  output logic [31:0] instr_ar_addr_o,
+  output logic [2:0]  instr_ar_prot_o,
+  input  logic        instr_r_valid_i,
+  output logic        instr_r_ready_o,
+  input  logic [31:0] instr_r_data_i,
+  input  logic [1:0]  instr_r_resp_i,
 
   // Data interface (AXI4-Lite)
-  output logic        data_awvalid_o,
-  input  logic        data_awready_i,
-  output logic [31:0] data_awaddr_o,
-  output logic [2:0]  data_awprot_o,
-  output logic        data_wvalid_o,
-  input  logic        data_wready_i,
-  output logic [31:0] data_wdata_o,
-  output logic [3:0]  data_wstrb_o,
-  input  logic        data_bvalid_i,
-  output logic        data_bready_o,
-  input  logic [1:0]  data_bresp_i,
-  output logic        data_arvalid_o,
-  input  logic        data_arready_i,
-  output logic [31:0] data_araddr_o,
-  output logic [2:0]  data_arprot_o,
-  input  logic        data_rvalid_i,
-  output logic        data_rready_o,
-  input  logic [31:0] data_rdata_i,
-  input  logic [1:0]  data_rresp_i
+  output logic        data_aw_valid_o,
+  input  logic        data_aw_ready_i,
+  output logic [31:0] data_aw_addr_o,
+  output logic [2:0]  data_aw_prot_o,
+  output logic        data_w_valid_o,
+  input  logic        data_w_ready_i,
+  output logic [31:0] data_w_data_o,
+  output logic [3:0]  data_w_strb_o,
+  input  logic        data_b_valid_i,
+  output logic        data_b_ready_o,
+  input  logic [1:0]  data_b_resp_i,
+  output logic        data_ar_valid_o,
+  input  logic        data_ar_ready_i,
+  output logic [31:0] data_ar_addr_o,
+  output logic [2:0]  data_ar_prot_o,
+  input  logic        data_r_valid_i,
+  output logic        data_r_ready_o,
+  input  logic [31:0] data_r_data_i,
+  input  logic [1:0]  data_r_resp_i
 );
   logic        instr_req, instr_gnt, instr_rvalid;
   logic [31:0] instr_addr, instr_rdata;
@@ -63,30 +63,30 @@ module cv32e40p_rvbench_axil (
     .awvalid_o(), .awready_i(1'b0), .awaddr_o(), .awid_o(), .awlen_o(), .awsize_o(), .awburst_o(),
     .wvalid_o(), .wready_i(1'b0), .wdata_o(), .wstrb_o(), .wlast_o(),
     .bvalid_i(1'b0), .bready_o(),
-    .arvalid_o(instr_arvalid_o), .arready_i(instr_arready_i), .araddr_o(instr_araddr_o),
+    .arvalid_o(instr_ar_valid_o), .arready_i(instr_ar_ready_i), .araddr_o(instr_ar_addr_o),
     .arid_o(), .arlen_o(), .arsize_o(), .arburst_o(),
-    .rvalid_i(instr_rvalid_i), .rready_o(instr_rready_o), .rdata_i(instr_rdata_i)
+    .rvalid_i(instr_r_valid_i), .rready_o(instr_r_ready_o), .rdata_i(instr_r_data_i)
   );
-  assign instr_arprot_o = 3'b100;  // instruction access
+  assign instr_ar_prot_o = 3'b100;  // instruction access
 
   obi2axi #(.AW(32), .DW(32)) u_data_bridge (
     .clk_i, .rst_ni,
     .req_i(data_req), .gnt_o(data_gnt), .addr_i(data_addr), .we_i(data_we), .be_i(data_be),
     .wdata_i(data_wdata), .rvalid_o(data_rvalid), .rdata_o(data_rdata),
-    .awvalid_o(data_awvalid_o), .awready_i(data_awready_i), .awaddr_o(data_awaddr_o),
+    .awvalid_o(data_aw_valid_o), .awready_i(data_aw_ready_i), .awaddr_o(data_aw_addr_o),
     .awid_o(), .awlen_o(), .awsize_o(), .awburst_o(),
-    .wvalid_o(data_wvalid_o), .wready_i(data_wready_i), .wdata_o(data_wdata_o),
-    .wstrb_o(data_wstrb_o), .wlast_o(),
-    .bvalid_i(data_bvalid_i), .bready_o(data_bready_o),
-    .arvalid_o(data_arvalid_o), .arready_i(data_arready_i), .araddr_o(data_araddr_o),
+    .wvalid_o(data_w_valid_o), .wready_i(data_w_ready_i), .wdata_o(data_w_data_o),
+    .wstrb_o(data_w_strb_o), .wlast_o(),
+    .bvalid_i(data_b_valid_i), .bready_o(data_b_ready_o),
+    .arvalid_o(data_ar_valid_o), .arready_i(data_ar_ready_i), .araddr_o(data_ar_addr_o),
     .arid_o(), .arlen_o(), .arsize_o(), .arburst_o(),
-    .rvalid_i(data_rvalid_i), .rready_o(data_rready_o), .rdata_i(data_rdata_i)
+    .rvalid_i(data_r_valid_i), .rready_o(data_r_ready_o), .rdata_i(data_r_data_i)
   );
-  assign data_awprot_o = 3'b000;
-  assign data_arprot_o = 3'b000;
+  assign data_aw_prot_o = 3'b000;
+  assign data_ar_prot_o = 3'b000;
 
   logic unused;
-  assign unused = ^{instr_rresp_i, data_bresp_i, data_rresp_i};
+  assign unused = ^{instr_r_resp_i, data_b_resp_i, data_r_resp_i};
 endmodule
 
 // ---------------------------------------------------------------------- AXI4
@@ -97,50 +97,50 @@ module cv32e40p_rvbench_axi4 (
   input  logic [31:0] irq_i,
 
   // Instruction interface (AXI4, read-only)
-  output logic        instr_arvalid_o,
-  input  logic        instr_arready_i,
-  output logic [3:0]  instr_arid_o,
-  output logic [31:0] instr_araddr_o,
-  output logic [7:0]  instr_arlen_o,
-  output logic [2:0]  instr_arsize_o,
-  output logic [1:0]  instr_arburst_o,
-  input  logic        instr_rvalid_i,
-  output logic        instr_rready_o,
-  input  logic [3:0]  instr_rid_i,
-  input  logic [31:0] instr_rdata_i,
-  input  logic [1:0]  instr_rresp_i,
-  input  logic        instr_rlast_i,
+  output logic        instr_ar_valid_o,
+  input  logic        instr_ar_ready_i,
+  output logic [3:0]  instr_ar_id_o,
+  output logic [31:0] instr_ar_addr_o,
+  output logic [7:0]  instr_ar_len_o,
+  output logic [2:0]  instr_ar_size_o,
+  output logic [1:0]  instr_ar_burst_o,
+  input  logic        instr_r_valid_i,
+  output logic        instr_r_ready_o,
+  input  logic [3:0]  instr_r_id_i,
+  input  logic [31:0] instr_r_data_i,
+  input  logic [1:0]  instr_r_resp_i,
+  input  logic        instr_r_last_i,
 
   // Data interface (AXI4)
-  output logic        data_awvalid_o,
-  input  logic        data_awready_i,
-  output logic [3:0]  data_awid_o,
-  output logic [31:0] data_awaddr_o,
-  output logic [7:0]  data_awlen_o,
-  output logic [2:0]  data_awsize_o,
-  output logic [1:0]  data_awburst_o,
-  output logic        data_wvalid_o,
-  input  logic        data_wready_i,
-  output logic [31:0] data_wdata_o,
-  output logic [3:0]  data_wstrb_o,
-  output logic        data_wlast_o,
-  input  logic        data_bvalid_i,
-  output logic        data_bready_o,
-  input  logic [3:0]  data_bid_i,
-  input  logic [1:0]  data_bresp_i,
-  output logic        data_arvalid_o,
-  input  logic        data_arready_i,
-  output logic [3:0]  data_arid_o,
-  output logic [31:0] data_araddr_o,
-  output logic [7:0]  data_arlen_o,
-  output logic [2:0]  data_arsize_o,
-  output logic [1:0]  data_arburst_o,
-  input  logic        data_rvalid_i,
-  output logic        data_rready_o,
-  input  logic [3:0]  data_rid_i,
-  input  logic [31:0] data_rdata_i,
-  input  logic [1:0]  data_rresp_i,
-  input  logic        data_rlast_i
+  output logic        data_aw_valid_o,
+  input  logic        data_aw_ready_i,
+  output logic [3:0]  data_aw_id_o,
+  output logic [31:0] data_aw_addr_o,
+  output logic [7:0]  data_aw_len_o,
+  output logic [2:0]  data_aw_size_o,
+  output logic [1:0]  data_aw_burst_o,
+  output logic        data_w_valid_o,
+  input  logic        data_w_ready_i,
+  output logic [31:0] data_w_data_o,
+  output logic [3:0]  data_w_strb_o,
+  output logic        data_w_last_o,
+  input  logic        data_b_valid_i,
+  output logic        data_b_ready_o,
+  input  logic [3:0]  data_b_id_i,
+  input  logic [1:0]  data_b_resp_i,
+  output logic        data_ar_valid_o,
+  input  logic        data_ar_ready_i,
+  output logic [3:0]  data_ar_id_o,
+  output logic [31:0] data_ar_addr_o,
+  output logic [7:0]  data_ar_len_o,
+  output logic [2:0]  data_ar_size_o,
+  output logic [1:0]  data_ar_burst_o,
+  input  logic        data_r_valid_i,
+  output logic        data_r_ready_o,
+  input  logic [3:0]  data_r_id_i,
+  input  logic [31:0] data_r_data_i,
+  input  logic [1:0]  data_r_resp_i,
+  input  logic        data_r_last_i
 );
   logic        instr_req, instr_gnt, instr_rvalid;
   logic [31:0] instr_addr, instr_rdata;
@@ -164,26 +164,26 @@ module cv32e40p_rvbench_axi4 (
     .awvalid_o(), .awready_i(1'b0), .awaddr_o(), .awid_o(), .awlen_o(), .awsize_o(), .awburst_o(),
     .wvalid_o(), .wready_i(1'b0), .wdata_o(), .wstrb_o(), .wlast_o(),
     .bvalid_i(1'b0), .bready_o(),
-    .arvalid_o(instr_arvalid_o), .arready_i(instr_arready_i), .araddr_o(instr_araddr_o),
-    .arid_o(instr_arid_o), .arlen_o(instr_arlen_o), .arsize_o(instr_arsize_o), .arburst_o(instr_arburst_o),
-    .rvalid_i(instr_rvalid_i), .rready_o(instr_rready_o), .rdata_i(instr_rdata_i)
+    .arvalid_o(instr_ar_valid_o), .arready_i(instr_ar_ready_i), .araddr_o(instr_ar_addr_o),
+    .arid_o(instr_ar_id_o), .arlen_o(instr_ar_len_o), .arsize_o(instr_ar_size_o), .arburst_o(instr_ar_burst_o),
+    .rvalid_i(instr_r_valid_i), .rready_o(instr_r_ready_o), .rdata_i(instr_r_data_i)
   );
 
   obi2axi #(.AW(32), .DW(32), .IDW(4), .ID_VALUE(4'd2)) u_data_bridge (
     .clk_i, .rst_ni,
     .req_i(data_req), .gnt_o(data_gnt), .addr_i(data_addr), .we_i(data_we), .be_i(data_be),
     .wdata_i(data_wdata), .rvalid_o(data_rvalid), .rdata_o(data_rdata),
-    .awvalid_o(data_awvalid_o), .awready_i(data_awready_i), .awaddr_o(data_awaddr_o),
-    .awid_o(data_awid_o), .awlen_o(data_awlen_o), .awsize_o(data_awsize_o), .awburst_o(data_awburst_o),
-    .wvalid_o(data_wvalid_o), .wready_i(data_wready_i), .wdata_o(data_wdata_o),
-    .wstrb_o(data_wstrb_o), .wlast_o(data_wlast_o),
-    .bvalid_i(data_bvalid_i), .bready_o(data_bready_o),
-    .arvalid_o(data_arvalid_o), .arready_i(data_arready_i), .araddr_o(data_araddr_o),
-    .arid_o(data_arid_o), .arlen_o(data_arlen_o), .arsize_o(data_arsize_o), .arburst_o(data_arburst_o),
-    .rvalid_i(data_rvalid_i), .rready_o(data_rready_o), .rdata_i(data_rdata_i)
+    .awvalid_o(data_aw_valid_o), .awready_i(data_aw_ready_i), .awaddr_o(data_aw_addr_o),
+    .awid_o(data_aw_id_o), .awlen_o(data_aw_len_o), .awsize_o(data_aw_size_o), .awburst_o(data_aw_burst_o),
+    .wvalid_o(data_w_valid_o), .wready_i(data_w_ready_i), .wdata_o(data_w_data_o),
+    .wstrb_o(data_w_strb_o), .wlast_o(data_w_last_o),
+    .bvalid_i(data_b_valid_i), .bready_o(data_b_ready_o),
+    .arvalid_o(data_ar_valid_o), .arready_i(data_ar_ready_i), .araddr_o(data_ar_addr_o),
+    .arid_o(data_ar_id_o), .arlen_o(data_ar_len_o), .arsize_o(data_ar_size_o), .arburst_o(data_ar_burst_o),
+    .rvalid_i(data_r_valid_i), .rready_o(data_r_ready_o), .rdata_i(data_r_data_i)
   );
 
   logic unused;
-  assign unused = ^{instr_rid_i, instr_rresp_i, instr_rlast_i, data_bid_i, data_bresp_i, data_rid_i,
-                    data_rresp_i, data_rlast_i};
+  assign unused = ^{instr_r_id_i, instr_r_resp_i, instr_r_last_i, data_b_id_i, data_b_resp_i, data_r_id_i,
+                    data_r_resp_i, data_r_last_i};
 endmodule

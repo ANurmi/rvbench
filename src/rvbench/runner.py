@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import selectors
 import shutil
 import subprocess
 import time
@@ -43,17 +44,40 @@ def platform_args(man: Manifest) -> list[str]:
 
 OUTPUT_HEAD = 256 * 1024  # bytes of simulator output kept from the start ...
 OUTPUT_TAIL = 64 * 1024   # ... and from the end; a DUT stuck in a trap loop can print gigabytes
+KILL_GRACE = 15.0  # seconds a simulator gets after SIGTERM to finish its waveform file
 
 
 def _run_capped(cmd: list[str], wall_timeout: float, cwd: Path) -> tuple[int, str]:
-    """Run cmd, keeping only the head and tail of its combined output."""
+    """Run cmd, keeping only the head and tail of its combined output.
+
+    After wall_timeout seconds the process gets SIGTERM (the simulator then closes its waveform
+    file and exits), and SIGKILL if it is still running KILL_GRACE seconds later.
+    """
     head = bytearray()
     tail: deque[bytes] = deque()
     tail_len = dropped = 0
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=cwd)
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=cwd, bufsize=0)
     assert proc.stdout is not None
+    fd = proc.stdout.fileno()
     deadline = time.monotonic() + wall_timeout
-    while chunk := proc.stdout.read1(65536):
+    timed_out = False
+    sel = selectors.DefaultSelector()
+    sel.register(fd, selectors.EVENT_READ)
+    while True:
+        # Wait with a timeout: a hung simulator usually prints nothing, so a plain read would block.
+        ready = sel.select(max(0.0, deadline - time.monotonic()))
+        if time.monotonic() >= deadline:
+            if timed_out:
+                proc.kill()
+                break
+            timed_out = True
+            proc.terminate()
+            deadline = time.monotonic() + KILL_GRACE
+        if not ready:
+            continue
+        chunk = os.read(fd, 65536)
+        if not chunk:
+            break
         if len(head) < OUTPUT_HEAD:
             take = OUTPUT_HEAD - len(head)
             head += chunk[:take]
@@ -64,19 +88,20 @@ def _run_capped(cmd: list[str], wall_timeout: float, cwd: Path) -> tuple[int, st
             while tail_len - len(tail[0]) >= OUTPUT_TAIL:
                 dropped += len(tail[0])
                 tail_len -= len(tail.popleft())
-        if time.monotonic() > deadline:
-            proc.kill()
-            proc.wait()
-            return 2, head.decode(errors="replace") + "\nrvbench: wall-clock timeout"
+    sel.close()
+    proc.stdout.close()
     rc = proc.wait()
     text = head.decode(errors="replace")
     if dropped:
         text += f"\n... [{dropped} bytes of output omitted] ...\n"
-    return rc, text + b"".join(tail).decode(errors="replace")
+    text += b"".join(tail).decode(errors="replace")
+    if timed_out:
+        return 2, text + f"\nrvbench: TIMEOUT after {wall_timeout:g} s of wall-clock time\n"
+    return rc, text
 
 
-def run_one(exe: Path, elf: Path, elf_root: Path, log_dir: Path, *, timeout_cycles: int, platform: list[str],
-            stall: int = 0, trace_dir: Path | None = None) -> Result:
+def run_one(exe: Path, elf: Path, elf_root: Path, log_dir: Path, *, timeout_cycles: int, timeout_seconds: float,
+            platform: list[str], stall: int = 0, trace_dir: Path | None = None) -> Result:
     name = test_name(elf, elf_root)
     log = log_dir / f"{name}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -93,7 +118,7 @@ def run_one(exe: Path, elf: Path, elf_root: Path, log_dir: Path, *, timeout_cycl
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
     t0 = time.monotonic()
-    rc, out = _run_capped(cmd, wall_timeout=3600, cwd=work)
+    rc, out = _run_capped(cmd, wall_timeout=timeout_seconds, cwd=work)
     seconds = time.monotonic() - t0
     log.write_text(" ".join(cmd) + "\n\n" + out)
     status = EXIT_STATUS.get(rc, "ERROR")
@@ -109,8 +134,8 @@ def run_one(exe: Path, elf: Path, elf_root: Path, log_dir: Path, *, timeout_cycl
     return Result(name, elf, status, seconds, log, detail.strip())
 
 
-def run_all(exe: Path, elf_root: Path, out_dir: Path, *, jobs: int, timeout_cycles: int, platform: list[str],
-            stall: int = 0, waves: bool = False, select: list[str] | None = None) -> list[Result]:
+def run_all(exe: Path, elf_root: Path, out_dir: Path, *, jobs: int, timeout_cycles: int, timeout_seconds: float,
+            platform: list[str], stall: int = 0, waves: bool = False, select: list[str] | None = None) -> list[Result]:
     elfs = sorted(elf_root.rglob("*.elf"))
     if select:
         elfs = [e for e in elfs if any(s in test_name(e, elf_root) for s in select)]
@@ -124,7 +149,8 @@ def run_all(exe: Path, elf_root: Path, out_dir: Path, *, jobs: int, timeout_cycl
     results: list[Result] = []
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = [pool.submit(run_one, exe, e, elf_root, log_dir, timeout_cycles=timeout_cycles,
-                               platform=platform, stall=stall, trace_dir=trace_dir) for e in elfs]
+                               timeout_seconds=timeout_seconds, platform=platform, stall=stall,
+                               trace_dir=trace_dir) for e in elfs]
         for done, fut in enumerate(as_completed(futures), 1):
             r = fut.result()
             results.append(r)
